@@ -1,6 +1,6 @@
-# Model 02 — current serviceable touchscreen player
+# Model 02 — serviceable touchscreen player
 
-**One of the two current enclosure models.** The other is [P04, the clickwheel player](../revision_04/README.md).
+**Paused design.** The [2.8-inch portrait player](../README.md) is the active prototype and the basis for the next PLA fit build.
 
 **PLA fit-prototype branch:** [M02-P01 print/assembly instructions](pla_fit/README.md) · [interactive screwless assembly](pla_fit/preview.html) · [MK3S+ print plate](pla_fit/M02-P01_MK3S_PLA_UNSLICED.3mf). This separate branch keeps the 64 × 128 × 8.3 mm envelope and component positions, using four support-free, logo-free printed parts and a friction-fit lid. The M02-03 metal design below remains the reference; PLA lid fit still needs a coupon trial.
 

@@ -1,6 +1,6 @@
 # 2.8-inch player hardware and bench notes
 
-The one-cell portrait enclosure measures **57 × 117 × 12.9 mm**. [Open the 3D viewer](slim/preview.html) · [CAD and print files](slim/README.md) · [Life-size fit sheet](slim/fit_sheet.pdf)
+The one-cell portrait enclosure measures **57 × 117 × 12.9 mm**. [Open the 3D viewer](https://tunasafa.github.io/mp3-player-enclosure/touchscreen_28/slim/preview.html) · [CAD and print files](slim/README.md) · [Life-size fit sheet](slim/fit_sheet.pdf)
 
 ## PCB and connections
 
@@ -13,7 +13,7 @@ The one-cell portrait enclosure measures **57 × 117 × 12.9 mm**. [Open the 3D 
 | J2 | Candidate Hirose FH12-6S-0.5SH(55), 6P bottom contact. In socket land order 1–6 the nets are 3V3, I²C SCL, I²C SDA, touch INT, touch RST and GND. J1 and J2 accept 0.30 mm nominal cable. The photographed loose bench sockets have unidentified footprints. |
 | U2 | Adafruit #4682 SPI microSD breakout, component side up. The 2.54 mm row matches the Adafruit board. The six used pads are 3V3, GND, CLK, MISO, MOSI and SD CS. CLK and MOSI are shared with the LCD and the chip selects are independent. |
 | J3 | Eight soldered leads connect to the DAC. Pin order is VIN (3V3), GND, SCL, SDA, DIN, WSEL, BCK, RST. The reset wire goes to DAC JP1.5 on the opposite row. The other seven go to DAC JP3.1–7. Original 3.5 mm jack remains the headphone output. Configure the DAC PLL from BCLK. |
-| J4 | Two insulated pigtail wires in marked through holes, pad 1 BAT+, pad 2 GND. Preserve the battery's keyed plug. Identify its mating half from the physical sample. One pack only. |
+| J4 | Two insulated pigtail wires in marked through holes, pad 1 BAT+, pad 2 GND. Preserve the battery's keyed plug. The factory manual identifies the battery plug as PH2.0-2P. Confirm the mating pigtail body, pin order and polarity on the physical sample. One pack only. |
 | R1–R6 | 0805. R1–R4 are four independent 47 Ω backlight resistors for initial fixed brightness. Measure each branch and total draw in the bench test. R5 is a 10 kΩ LCD CS pull-up. R6 is a 10 kΩ DAC reset pull-down. |
 | C1–C3 | 0805 ceramic bypass capacitors. C1 and C3 are 100 nF at the display and touch interfaces. C2 is 4.7 µF on 3V3. Use the DAC board's existing I²C pulls in the assembled player. |
 
@@ -21,7 +21,7 @@ Firmware GPIO assignments are preserved from the integrated connection table, in
 
 The portrait board has four copper layers at 0.8 mm nominal thickness, with 0.20 mm signal tracks and 0.30 mm supply/ground tracks. The board file embeds its footprints. The audit reads the exported KiCad copper back and checks each pad assignment, the connected copper on every assigned net, different-net separation, the outline and the locator holes. Run native KiCad DRC and review the fabrication rules, continuity from each socket to its destination, battery polarity and bench electrical results before ordering. With USB and the battery disconnected, meter-check J1 lands 18 and 11 and J2 land 6 to GND. J1 lands 9 and 10 and J2 land 1 should reach the regulated 3V3 rail. These checks refer to the carrier socket numbers. The physical fit trial can proceed now.
 
-**Source geometry.** Seeed's published SMD footprint supplies the Plus lands. Its reference base and symbol identify BAT and the extra GPIOs. Adafruit's Eagle board supplies SD pad pitch, numbering and extraction axis. The DAC uses the project's unscaled manufacturer STEP and its board file for the wire endpoints. [Seeed Plus footprint](https://github.com/Seeed-Studio/OPL_Kicad_Library/blob/master/Seeed%20Studio%20XIAO%20Series%20Library/XIAO-ESP32-S3-Plus-SMD.kicad_mod) · [Seeed reference base and pinouts](https://wiki.seeedstudio.com/xiao_esp32s3_getting_started/) · [Adafruit SD PCB](https://github.com/adafruit/Adafruit-MicroSD-SPI-or-SDIO-card-breakout-PCB) · [DAC CAD attribution](../revision_04/vendor/README.md)
+**Source geometry.** Seeed's published SMD footprint supplies the Plus lands. Its reference base and symbol identify BAT and the extra GPIOs. Adafruit's Eagle board supplies SD pad pitch, numbering and extraction axis. The microSD uses Adafruit’s unscaled #4682 STEP. The DAC uses the project's unscaled manufacturer STEP and its board file for the wire endpoints. [Seeed Plus footprint](https://github.com/Seeed-Studio/OPL_Kicad_Library/blob/master/Seeed%20Studio%20XIAO%20Series%20Library/XIAO-ESP32-S3-Plus-SMD.kicad_mod) · [Seeed reference base and pinouts](https://wiki.seeedstudio.com/xiao_esp32s3_getting_started/) · [Adafruit SD PCB](https://github.com/adafruit/Adafruit-MicroSD-SPI-or-SDIO-card-breakout-PCB) · [DAC CAD attribution](../revision_04/vendor/README.md)
 
 Hirose specifies horizontal entry, 0.5 mm pitch, 2 mm height and 0.30 mm nominal flex thickness. The land placement follows the FH12 family pattern, with the mouths facing case +X. [18-position socket](https://www.hirose.com/en/product/p/CL0586-0530-1-55) · [6-position socket](https://www.hirose.com/en/product/p/CL0586-0582-5-55) · [KiCad FFC land pattern](https://kicad.github.io/footprints/Connector_FFC-FPC.html)
 

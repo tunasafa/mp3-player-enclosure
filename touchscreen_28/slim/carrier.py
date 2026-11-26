@@ -5,7 +5,7 @@ from pathlib import Path
 import json
 
 HERE = Path(__file__).resolve().parent
-ENGAGE = 3.3  # Assumed insertion depth for the physical fit trial.
+ENGAGE = 2.90  # Trial depth, 0.10 mm before the back wall in the closed FH12 CAD.
 
 @dataclass(frozen=True)
 class Tail:
@@ -14,7 +14,7 @@ class Tail:
     y: float
     root_z: float
     length: float
-    lead: float
+    mouth: float
     root_x: float
     mate_z: float
 
@@ -24,11 +24,11 @@ class Tail:
 
     @property
     def tip(self):
-        return self.root_x + 2*self.lead + pi*self.radius - self.length
+        return self.mouth - ENGAGE
 
     @property
-    def mouth(self):
-        return self.tip + ENGAGE
+    def lead(self):
+        return (self.tip - self.root_x + self.length - pi*self.radius)/2
 
     @property
     def body_width(self):
@@ -43,9 +43,9 @@ COPPER_LAYERS = ["F.Cu","In1.Cu","In2.Cu","B.Cu"]
 X0,Y0,WIDTH,LENGTH = -3.2,35.5,57.,117.
 THICKNESS, PCB_Z = .8, 5.58
 TOP, ROOT_X = PCB_Z+THICKNESS, 73.15
-MATE_Z = TOP+.9
-LCD = Tail("J1",18,64,3.38,52.3,.8,ROOT_X,MATE_Z)
-TOUCH = Tail("J2",6,81.75,.88,34.95,.6,ROOT_X,MATE_Z)
+MATE_Z = TOP+.675  # Mid-plane between the closed CAD lower jaw (0.60) and latch (0.75).
+LCD = Tail("J1",18,64,3.38,52.3,31.8761056745,ROOT_X,MATE_Z)
+TOUCH = Tail("J2",6,81.75,.88,34.95,52.7530964915,ROOT_X,MATE_Z)
 XIAO = (10.3,81.1)
 SD = (61.3,59.05)
 DAC_PADS = [(28.5,52.6-2*i) for i in range(8)]

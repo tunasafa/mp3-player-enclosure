@@ -1,5 +1,6 @@
 """Serviceable portrait enclosure, built in the display drawing datum (millimetres)."""
 from itertools import combinations
+import components as HW
 import cadquery as cq
 import trimesh
 import carrier as C
@@ -15,8 +16,8 @@ CELL_X, CELL_Y, CELL_Z = 77.6,39.,.75
 DAC_X,DAC_FAR,DAC_Z = -1.45,70.55,5.52
 SCREWS = [(x,y) for x in (32.1,95.) for y in (37.35,90.65)]
 RADIUS = 5.3
-COLORS = {"XIAO_Plus_envelope":"#609eb5","SD_envelope":"#818fc1","DAC_6309":"#386755",
-          "tray":"#465459","lid":"#58676a","panel":"#1b252a","pixels":"#273b43",
+COLORS = {"SD_4682":"#516463","PH_housing":"#e9e4da","DAC_6309":"#386755",
+          "tray":"#465459","lid":"#58676a","panel":"#a4a9a7","pixels":"#1c292f",
                    "battery_plug_space":"#b79685","cell":"#a8b8b5"}
 COLORS.update({f"DAC_lead_{n}":"#a4aab0" for n in range(1,9)})
 for group in ("cell_lead","pigtail"):
@@ -27,6 +28,10 @@ COLORS.update({"carrier":"#31785e","J1_socket":"#63585a","J2_socket":"#63585a",
                "J1_ribbon":"#db9b40","J2_ribbon":"#eeae60","touch_controller_reserve":"#383b37"})
 COLORS.update({row[0]:"#756655" for row in C.PASSIVES})
 
+
+COLORS.update({"XIAO_Plus":"#33393b","XIAO_PCB":"#233839","XIAO_lands":"#bda16b","XIAO_USB":"#b4bbbd",
+               "XIAO_antenna":"#c5a36c","XIAO_shield":"#a9afb3","XIAO_K1":"#505352",
+               "XIAO_K2":"#505352","XIAO_J3":"#51484a"})
 
 def back_profile(offset=0):
     # Two tangent ramps thin the body over the low SD and flex hardware.
@@ -47,8 +52,7 @@ def skin_profile():
 
 def ports():
     # All apertures follow the actual connector axes. Sidewall profiles have rounded ends.
-    x,y=C.XIAO
-    usb=cq.Workplane("YZ").center(y,C.TOP+3.05).slot2D(10.15,4.15).extrude(6).translate((X0-2,0,0))
+    usb=cq.Workplane("YZ").center(*HW.usb_axis()).slot2D(10.15,4.15).extrude(6).translate((X0-2,0,0))
     sd=cq.Workplane("XZ").center(C.SD[0]-13.85,C.TOP+2.85).slot2D(13.2,2.25).extrude(6).translate((0,Y0+3,0))
     jack=cq.Workplane("XZ").center(DAC_X+16.75915,DAC_Z+3.87248).circle(3.45).extrude(6).translate((0,Y0+3,0))
     return usb,sd,jack
@@ -114,29 +118,38 @@ def modules():
             panel=panel.union(peg(x,y,GLASS_TOP,.95,.8))
     pixels=box(GLASS_X+2.6,GLASS_Y+3.4,GLASS_Z,57.6,43.2,.025)
     panel=panel.cut(pixels)
-    battery=box(CELL_X+.45,CELL_Y,CELL_Z,33,50,9)
-    mx,my=C.XIAO
-    xiao=box(mx-10.5,my-8.9,C.TOP,21,17.8,1.4,.7)
-    xiao=xiao.union(box(mx-12.,my-4.6,C.TOP+1.4,7.8,9.2,3.4))
-    xiao=xiao.union(box(mx-3.7,my-7.7,C.TOP+1.4,13.3,15.4,3.6,.7))
-    usb_mouth=cq.Workplane("YZ").center(my,C.TOP+3.05).slot2D(8.45,2.55).extrude(5.65).translate((mx-12.05,0,0))
-    xiao=xiao.cut(usb_mouth)
-    sd=box(0,0,C.TOP+.3,25.4,22.86,1.6,2.54)
-    for u in (2.54,22.86):
-        sd=sd.cut(peg(u,20.32,C.TOP,2.5,2))
-    sd=sd.union(box(5.4,6.65,C.TOP+1.9,14.45,15.65,1.9))
-    sd=sd.cut(box(13.85-5.75,10.5,C.TOP+2.85-.60,11.5,12.7,1.2))
-    sd=sd.rotate((0,0,0),(0,0,1),180).translate((*C.SD,0))
+    battery=box(CELL_X,CELL_Y,CELL_Z,34,50,10)
     dac=cq.importers.importStep(str(C.HERE.parents[1]/"revision_04/vendor/6309.step"))
     dac=dac.rotate((0,0,0),(0,0,1),-90).translate((DAC_X,DAC_FAR,DAC_Z))
-    parts={"panel":panel,"pixels":pixels,"cell":battery,"XIAO_Plus_envelope":xiao,"SD_envelope":sd,"DAC_6309":dac,
+    parts={"panel":panel,"pixels":pixels,"cell":battery,"SD_4682":HW.sd_board(),"PH_housing":HW.battery_housing(),"DAC_6309":dac,
            "carrier":substrate(),"battery_plug_space":box(26,81.35,5.45,16.5,7.5,6.5,.55)}
+    parts["XIAO_Plus"]=cq.Workplane(obj=cq.Compound.makeCompound([w.val() for w in HW.xiao_parts().values()]))
     parts.update(folded_parts())
+    for t in (C.LCD,C.TOUCH):
+        parts[t.ref+"_socket"]=HW.socket(t)
     for ref,_,x,y,*_ in C.PASSIVES:
-        parts[ref]=box(x-1,y-.625,C.TOP,2,1.25,.65)
+        parts[ref]=HW.passive(ref,x,y)
     for i,x in enumerate((C.SD[0]-4.1,C.SD[0]-20.5)):
         parts[f"SD_shim_{i+1}"]=box(x,C.SD[1]-20.1,C.TOP,2.,1.6,.3)
     return parts
+
+
+def surface_details():
+    """Zero-thickness face markings from the YT280S030-DCT drawing."""
+    def face(x,y,z,w,h):
+        points=[cq.Vector(px,py,z) for px,py in ((x,y),(x+w,y),(x+w,y+h),(x,y+h),(x,y))]
+        return cq.Workplane(obj=cq.Face.makeFromWires(cq.Wire.makePolygon(points)))
+    glass=face(GLASS_X+.35,GLASS_Y+.25,GLASS_Z,68.5,49.5)
+    active=face(GLASS_X+2.60,GLASS_Y+3.40,GLASS_Z,57.60,43.20)
+    details=[("panel","Touch cover glass","#141a1c",cq.Workplane(obj=glass.val().cut(active.val())))]
+    for t in (C.LCD,C.TOUCH):
+        pads=[]
+        for i in range(t.pins):
+            y=t.y+(i-(t.pins-1)/2)*.5
+            pads.append(face(t.tip,y-.15,C.MATE_Z-.15,3.5,.30).val())
+        details.append((t.ref+"_ribbon",t.ref+" flex contacts","#ceab58",
+                       cq.Workplane(obj=cq.Compound.makeCompound(pads))))
+    return details
 
 
 def leads():
@@ -153,9 +166,9 @@ def leads():
         x=79.0+1.6*i
         h=8.1+1.25*i
         y=90.15+.84*i
-        pin_y=84.2+2.5*i
+        pin_y=83.975+2*i
         parts[f"cell_lead_{i+1}"]=wire([(x,89,h),(x,y,h),(75.9-i*.9,y,h),(75.9-i*.9,88.0+.6*i,h),(45.5-i*1.1,88.0+.6*i,h),
-            (45.5-i*1.1,pin_y,h),(42.5,pin_y,h)],.7)
+            (45.5-i*1.1,pin_y,h),(43.5,pin_y,8.45),(42.5,pin_y,8.45)],.7)
         path=[(26,pin_y,h),(tx,pin_y,h),(tx,ty,h),(tx,ty,C.TOP)]
         if i==0:
             path=[(26,pin_y,h),(21.35,pin_y,h),(21.35,ty,h),(tx,ty,h),(tx,ty,C.TOP)]
@@ -165,7 +178,7 @@ def leads():
 
 def aperture_probes():
     # Use realistic rounded plug noses offset inside the aperture, including a path from outside.
-    usb= cq.Workplane("YZ").center(C.XIAO[1],C.TOP+3.05).slot2D(9.15,3.40).extrude(7).translate((X0-5,0,0))
+    usb= cq.Workplane("YZ").center(*HW.usb_axis()).slot2D(9.15,3.40).extrude(7).translate((X0-5,0,0))
     sd=box(C.SD[0]-13.85-5.55,Y0-5,C.TOP+2.85-.53,11.1,8.5,1.06)
     audio=cq.Workplane("XZ").center(DAC_X+16.75915,DAC_Z+3.87248).circle(3.1).extrude(8).translate((0,Y0+2.5,0))
     return usb,sd,audio
@@ -178,9 +191,23 @@ def portrait(shape):
 
 def build():
     parts=case_parts() | modules() | leads()
+    # Closed-latch library models simplify the compliant contacts. Report their
+    # intersection with the seated stiffener separately, bounded to the insertion zone.
     for (a,sa),(b,sb) in combinations(parts.items(),2):
-        if volume_overlap(sa,sb)>.001:
-            raise ValueError(f"{a} / {b}: {volume_overlap(sa,sb):.4f} mm3")
+        if {a,b}=={"battery_plug_space","PH_housing"}:
+            continue
+        socket_pair=next((t for t in (C.LCD,C.TOUCH)
+                          if {a,b}=={t.ref+"_ribbon",t.ref+"_socket"}),None)
+        if socket_pair:
+            t=socket_pair
+            zone=box(t.tip-.01,t.y-t.body_width/2,C.MATE_Z-.16,C.ENGAGE+.02,t.body_width,.32)
+            common=sa.intersect(sb)
+            assert sum(v.Volume() for v in common.cut(zone).solids().vals())<.001,(a,b)
+            print(f"{t.ref}: seated stiffener intersects closed library model by {sum(v.Volume() for v in common.solids().vals()):.3f} mm3; confirm on sample.")
+            continue
+        v=volume_overlap(sa,sb)
+        if v>.001:
+            raise ValueError(f"{a} / {b}: {v:.4f} mm3")
     reserve=box(CELL_X,CELL_Y,CELL_Z,34,50,11.5)
     for n,s in parts.items():
         if n!="cell" and not n.startswith("cell_lead_"):
@@ -195,9 +222,15 @@ def build():
     for trial in aperture_probes():
         for n in ("tray","lid","carrier"):
             assert volume_overlap(trial,parts[n])<.001,("plug passage",n)
-    usb_nose=cq.Workplane("YZ").center(C.XIAO[1],C.TOP+3.05).slot2D(8.25,2.40).extrude(8.0).translate((X0-2.5,0,0))
-    assert volume_overlap(usb_nose,parts["XIAO_Plus_envelope"])<.001
-    assert volume_overlap(aperture_probes()[1],parts["SD_envelope"])<.001
+    # Check insertion up to the receptacle faces. The USB tongue, SD spring
+    # contacts and actual plug overmould require a physical mating test.
+    usb=parts["XIAO_Plus"]
+    face=HW.xiao_parts()["XIAO_USB"].val().BoundingBox().xmin
+    usb_approach=aperture_probes()[0].intersect(box(X0-6,Y0,0,face-X0+6,WIDTH,DEPTH))
+    assert volume_overlap(usb_approach,usb)<.001
+    face_y=C.SD[1]-21.885  # Leading metal edge in the Adafruit STEP.
+    approach=aperture_probes()[1].intersect(box(X0,Y0-6,0,LENGTH,face_y-Y0+6,DEPTH))
+    assert volume_overlap(approach,parts["SD_4682"])<.001
     for dz in (.3,1.1,2.2,3.5,4.8,6.2,8.0):
         lifted=parts["lid"].translate((0,0,dz))
         for n,s in parts.items():
@@ -220,8 +253,11 @@ def build():
     for n,s in parts.items():
         col=bytes.fromhex(COLORS[n][1:])
         asm.add(portrait(s),name=n,color=cq.Color(*(i/255 for i in col)))
+    for _,title,color,shape in surface_details():
+        col=bytes.fromhex(color[1:])
+        asm.add(portrait(shape),name=title,color=cq.Color(*(i/255 for i in col)))
     asm.export(str(C.HERE/"assembly.step"))
-    print(f"{WIDTH:g} x {LENGTH:g} x {DEPTH:g} mm. {len(parts)} parts. Mechanical checks passed.")
+    print(f"{WIDTH:g} x {LENGTH:g} x {DEPTH:g} mm. {len(parts)} parts. Shell, clearance and print checks passed. Flex mating requires a physical trial.")
     return parts
 
 

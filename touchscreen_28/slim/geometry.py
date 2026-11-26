@@ -25,15 +25,6 @@ def substrate():
     return pcb
 
 
-def socket(t):
-    width = t.body_width
-    body = box(t.mouth-6.4,t.y-width/2,C.TOP,6.4,width,2)
-    # Sectioned mating opening. The finished stiffener passes between the two jaws.
-    tail_width = (t.pins-1)*0.5 + 1.0
-    return body.cut(box(t.tip-0.15,t.y-tail_width/2-0.15,C.MATE_Z-0.21,
-                        C.ENGAGE+0.25,tail_width+0.3,0.42))
-
-
 def route_point(t, s, offset):
     # Signed offset from the neutral axis. Both legs are tangent to the semicircle.
     a = max(0, min(pi, (s-t.lead)/t.radius))
@@ -72,7 +63,6 @@ def folded_parts():
         for piece in pieces[1:]:
             solid = solid.union(piece)
         parts[t.ref+"_ribbon"] = solid
-        parts[t.ref+"_socket"] = socket(t)
     # Schematic controller island on the straight return leg of the narrow tail.
     x,_ = route_point(C.TOUCH,22.8,0)
     parts["touch_controller_reserve"] = box(x,78.1,C.MATE_Z+.09,7.5,7.8,1.1)
@@ -98,6 +88,9 @@ def wire(points, diameter):
 
 
 def volume_overlap(a, b):
+    p,q=a.val().BoundingBox(),b.val().BoundingBox()
+    if any(min(getattr(p,k+"max"),getattr(q,k+"max")) <= max(getattr(p,k+"min"),getattr(q,k+"min"))+1e-6 for k in "xyz"):
+        return 0.
     return sum(s.Volume() for s in a.intersect(b).solids().vals())
 
 

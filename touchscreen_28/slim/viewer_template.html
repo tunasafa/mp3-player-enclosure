@@ -1,58 +1,188 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>2.8-inch portrait player</title>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Touchscreen 28 · 3D assembly</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#e8e7e1;color:#222c2b;font:15px/1.5 system-ui,sans-serif}main{max-width:1150px;margin:auto;padding:clamp(16px,3.6vw,46px)}header,nav,footer,.numbers{display:flex;align-items:center;flex-wrap:wrap}header{justify-content:space-between;gap:16px}h1{font:500 clamp(25px,4.4vw,46px)/1.05 Georgia,serif;letter-spacing:-.04em;margin:0}.numbers{gap:9px;font:14px ui-monospace,monospace}nav{gap:4px;margin:18px 0 0}button{border:1px solid #a3aaa2;background:none;border-radius:24px;padding:6px 15px;color:inherit;font:inherit;cursor:pointer}button[aria-pressed=true]{background:#273934;border-color:#273934;color:#fff}.stage{background:radial-gradient(ellipse at 53% 38%,#f7f6f0,#e0e1da);border:1px solid #bfc5ba;border-radius:14px;overflow:hidden;position:relative;margin-top:12px}canvas{width:100%;height:clamp(350px,64vh,620px);display:block;touch-action:none}footer{padding:12px 2px;justify-content:space-between;gap:12px;color:#41534b}.hint{font-size:12px}.fallback{position:absolute;inset:25% 12%;background:#fff;padding:24px}a{color:inherit}@media(max-width:580px){footer{align-items:start;flex-direction:column;gap:4px}}
-</style>
-<main><header><h1>2.8-inch portrait player</h1><span class="numbers">57 × 117 × 12.9 mm</span></header>
-<nav aria-label="Assembly view"><button data-mode="front" aria-pressed="true">Front</button><button data-mode="inside">Inside</button><button data-mode="edge">Edge profile</button><button data-mode="rear">Rear</button></nav>
-<div class="stage"><canvas aria-label="3D model. Drag to orbit, scroll or pinch to zoom."></canvas><p class="fallback" hidden>WebGL 2 is required for this view. <a href="assembly.step">Open the assembly STEP</a>.</p></div>
-<footer><span id="caption"></span><span class="hint">Drag to orbit · scroll or pinch to zoom</span></footer></main>
+:root{color-scheme:light;--ink:#243734;--muted:#53655f;--line:#b8c6bf;--paper:#f5f6f0;--accent:#285a4c}*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--paper);font:15px/1.45 system-ui,sans-serif}main{max-width:1520px;margin:auto;padding:clamp(12px,2.8vw,40px)}
+header,.bar,.row,footer{display:flex;align-items:center;flex-wrap:wrap;gap:8px}header{justify-content:space-between;margin-bottom:20px}h1{font:500 clamp(29px,4vw,47px)/1 Georgia,serif;letter-spacing:-.04em;margin:0}
+output,.dim{font:13px ui-monospace,monospace}button,select{color:var(--ink);font:inherit;border:1px solid var(--line);border-radius:7px;padding:5px 10px;background:#fff;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #c7913e}button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:white}button:disabled{opacity:.5;cursor:default}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(215px,260px);gap:18px;align-items:start}.stage{margin-top:10px;position:relative;background:radial-gradient(ellipse at 50% 34%,#fbfaf5,#d9e1dc);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+canvas{width:100%;height:clamp(350px,66vh,830px);display:block;touch-action:none}.fallback{position:absolute;inset:15%;background:white;padding:20px;height:max-content}footer{justify-content:space-between;margin:8px 0;color:var(--muted);font-size:13px}
+aside{border:1px solid var(--line);border-radius:12px;background:#fff;padding:15px}h2,summary{font-size:15px;font-weight:650;margin:0 0 8px}summary{cursor:pointer;margin:0}details{border-top:1px solid var(--line);padding-top:10px;margin-top:12px}
+.field{display:block;margin-bottom:5px;color:var(--muted);font-size:13px}select{width:100%}#evidence{margin:8px 0 4px;min-height:2.9em;font-size:13px;color:var(--muted)}
+#partSize{margin-bottom:9px;display:block}.row button{font-size:13px}.controls{margin:10px 0}.range{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;font-size:13px}input{accent-color:var(--accent)}
+.range input{width:100%}#layers label{display:flex;align-items:center;gap:5px;font-size:13px;padding:2px 0}#layers{max-height:35vh;overflow:auto;margin-top:6px}
+a{color:var(--accent)}#measurement{margin:6px 0;color:var(--accent);font-size:13px}.links{margin-top:12px;font-size:13px}.bar{gap:4px}.bar button{font-size:14px}
+@media(max-width:790px){.layout{grid-template-columns:1fr;gap:5px}canvas{height:52vh;min-height:280px}#layers{max-height:none;columns:2}aside{margin-top:6px}header{margin-bottom:12px}}
+</style></head><body>
+<main><header><h1>Touchscreen 28</h1><output id="size" aria-label="Enclosure dimensions"></output></header>
+<div class="layout"><section aria-label="3D viewport">
+<nav class="bar" aria-label="Assembly views">
+<button data-mode="front">Front</button><button data-mode="inside">Inside</button><button data-mode="rear">Rear</button><button data-mode="edge">Edge</button><button data-mode="exploded">Exploded</button><button data-mode="usb">USB-C</button><button data-mode="card">microSD</button><button data-mode="audio">Headphones</button>
+</nav>
+<div class="stage"><canvas aria-label="Touchscreen 28 assembly. Drag to orbit and pinch or scroll to zoom."></canvas><div class="fallback" hidden>The 3D view could not start. Enable WebGL 2 or <a href="assembly.step">open the assembly STEP</a>.</div><noscript>Enable JavaScript to inspect the assembly.</noscript></div>
+<footer><span id="caption" aria-live="polite"></span><span>Drag to orbit · pinch to zoom · click a part to inspect</span></footer></section>
+<aside aria-label="Assembly inspector"><h2>Inspect assembly</h2><label class="field" for="part">Component</label><select id="part"></select><p id="evidence"></p><output id="partSize"></output>
+<div class="row"><button id="isolate">Isolate</button><button id="fit">Fit in view</button><button id="restore">Show assembly</button></div>
+<div class="controls"><label class="range" for="explode">Explode <input id="explode" type="range" min="0" max="100" value="0"><output id="amount">0%</output></label></div>
+<div class="row"><button id="ghost" aria-pressed="false">Ghost shell</button><button id="measure" aria-pressed="false">Measure</button></div><p id="measurement" role="status"></p>
+<details><summary>Part visibility</summary><div id="layers"></div></details>
+<div class="links"><a href="assembly.step">Assembly STEP</a> · <a href="fit_sheet.pdf">1:1 fit sheet</a></div></aside></div></main>
 <script type="importmap">{"imports":{"three":"data:text/javascript;base64,__THREE__","orbit":"data:text/javascript;base64,__CONTROLS__"}}</script>
 <script type="application/json" id="geometry">__GEOMETRY__</script>
 <script type="module">
 import * as THREE from 'three';
 import {OrbitControls} from 'orbit';
-const canvas=document.querySelector('canvas');
-try{
+const el=id=>document.getElementById(id), canvas=document.querySelector('canvas');
+try {
  const renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,preserveDrawingBuffer:true});
  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
- const scene=new THREE.Scene(),cam=new THREE.OrthographicCamera(-100,100,100,-100,1,1000);
- const orbit=new OrbitControls(cam,canvas);orbit.maxZoom=4.5;orbit.minZoom=.55;
- scene.add(new THREE.HemisphereLight(0xfff9eb,0xa6b9bf,1.85));
- for(const [x,y,z,intensity] of [[-85,120,-140,2.1],[135,65,90,2.4],[-45,-75,125,1.0]]){
-   const lamp=new THREE.DirectionalLight(0xfffcf7,intensity);lamp.position.set(x,y,z);scene.add(lamp);
+ const scene=new THREE.Scene(), camera=new THREE.OrthographicCamera(), orbit=new OrbitControls(camera,canvas);
+ const vector=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
+ const render=()=>renderer.render(scene,camera);
+ scene.add(new THREE.HemisphereLight(0xfffaf1,0x9eafad,1.8));
+ for(const [dir,power] of [[[-1,1,-2],2],[[1,1,2],2.1],[[-1,-1,1],1]]) {
+   const light=new THREE.DirectionalLight(0xfffbf5,power);light.position.set(...dir);scene.add(light);
  }
- const meshes=[];
- for(const [name,tint,encoded] of JSON.parse(document.querySelector('#geometry').textContent)){
-   const bytes=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));
-   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(bytes.buffer),3));geo.computeVertexNormals();
-   const color=Array.isArray(tint)?new THREE.Color(...tint):new THREE.Color(tint);
-   const item=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color,roughness:name==='panel'?.25:.67,metalness:.08}));
-   item.name=name;meshes.push(item);scene.add(item);
+ const data=JSON.parse(el('geometry').textContent), parts=new Map(), picker=new THREE.Raycaster();
+ const bytes=encoded=>Uint8Array.from(atob(encoded),c=>c.charCodeAt(0)).buffer;
+ for(const entry of data.parts){
+   const group=new THREE.Group();scene.add(group);
+   for(const [tint,points,indices,width] of entry.meshes){
+     const geo=new THREE.BufferGeometry();
+     geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(bytes(points)),3));
+     const index=width===2?new Uint16Array(bytes(indices)):new Uint32Array(bytes(indices));
+     geo.setIndex(new THREE.BufferAttribute(index,1));geo.computeVertexNormals();geo.computeBoundingBox();
+     const color=Array.isArray(tint)?new THREE.Color(...tint):new THREE.Color(tint);
+     const material=new THREE.MeshStandardMaterial({color,flatShading:true,roughness:.66,metalness:.10,
+       transparent:entry.reserve,opacity:entry.reserve?.29:1,depthWrite:!entry.reserve});
+     const isSurface=geo.boundingBox.max.z-geo.boundingBox.min.z<1e-5;
+     if(isSurface){material.side=THREE.DoubleSide;material.polygonOffset=true;material.polygonOffsetFactor=-2;material.polygonOffsetUnits=-2}
+     const mesh=new THREE.Mesh(geo,material);mesh.userData.partId=entry.id;group.add(mesh);
+   }
+   const bounds=new THREE.Box3().setFromObject(group);
+   const option=new Option(entry.name,entry.id);el('part').add(option);
+   const label=document.createElement('label'),check=document.createElement('input');check.type='checkbox';
+   label.append(check,document.createTextNode(entry.name));el('layers').append(label);
+   parts.set(entry.id,{...entry,group,bounds,check});
+   check.onchange=()=>{group.visible=check.checked;clearMeasurement();render()};
  }
- const views={
-   front:{offset:[-54,24,-231],up:[0,1,0],caption:'Portrait glass sits 0.28 mm below the front rim.'},
-   inside:{offset:[40,14,238],up:[0,1,0],caption:'One cell in the grip. Both flexes fold directly into the carrier behind the screen.'},
-   edge:{offset:[-240,0,6],up:[0,0,1],caption:'The back tapers to 11.3 mm through the middle. Peak thickness is 12.9 mm.'},
-   rear:{offset:[-50,23,234],up:[0,1,0],caption:'Four recessed screw seats close the removable back.'}
- };
- let mode='front';
+ // Printed identification and the taped cell edge are surface artwork.
+ for(const mark of data.markings){
+   const artwork=document.createElement('canvas');artwork.width=512;artwork.height=Math.round(512*mark.height/mark.width);
+   const ctx=artwork.getContext('2d'),w=artwork.width,h=artwork.height;
+   if(mark.edgeBand){ctx.fillStyle='#be932d';ctx.fillRect(w*(1-mark.edgeBand),0,w*mark.edgeBand,h)}
+   ctx.fillStyle='#37413d';ctx.textAlign='center';ctx.textBaseline='middle';
+   const font=Math.min(w/(mark.lines[1].length*.75),h*.15);
+   ctx.font=Math.round(font)+'px monospace';
+   mark.lines.forEach((line,i)=>ctx.fillText(line,w*(1-mark.edgeBand)/2,h*.5+(i-.5)*font*1.4));
+   const texture=new THREE.CanvasTexture(artwork);texture.colorSpace=THREE.SRGBColorSpace;
+   const mat=new THREE.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false,
+     polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});
+   const decal=new THREE.Mesh(new THREE.PlaneGeometry(mark.width,mark.height),mat);
+   decal.position.set(...mark.centre);decal.userData.partId=mark.part;decal.raycast=()=>{};
+   parts.get(mark.part).group.add(decal);
+ }
+ const assembly=parts.get('tray').bounds.clone().union(parts.get('lid').bounds);
+ const size=assembly.getSize(vector()), centre=assembly.getCenter(vector()), diagonal=size.length();
+ const format=box=>box.getSize(vector()).toArray().map(n=>Number(n.toFixed(2))).join(' × ')+' mm';
+ el('size').textContent=format(assembly);
+ camera.near=diagonal/2000;camera.far=diagonal*25;orbit.minZoom=.15;orbit.maxZoom=40;
+ let mode='front', ghost=false, measuring=false, marks=[], selected='tray', frame;
+ const markGroup=new THREE.Group();scene.add(markGroup);
+ function clearMeasurement(){
+   marks=[];for(const item of [...markGroup.children]){item.geometry.dispose();item.material.dispose();markGroup.remove(item)}
+   el('measurement').textContent=measuring?'Pick two surfaces to measure in the assembled position.':'';
+ }
+ function selection(id){
+   selected=id;const p=parts.get(id);el('part').value=id;
+   el('evidence').textContent=[p.source,p.review].filter(Boolean).join('. ');el('partSize').textContent=format(p.bounds);
+ }
+ function visible(p,yes){p.group.visible=yes;p.check.checked=yes}
+ function restore(){for(const p of parts.values())visible(p,!p.reserve)}
+ function allBounds(){
+   const b=new THREE.Box3();
+   for(const p of parts.values())if(p.group.visible)b.union(p.bounds.clone().translate(p.group.position));
+   return b.isEmpty()?assembly.clone():b;
+ }
  function resize(){
    const w=canvas.clientWidth,h=canvas.clientHeight,a=w/h;
-   const half=mode==='edge'?Math.max(30,68/a):Math.max(68,39/a);
-   renderer.setSize(w,h,false);cam.left=-half*a;cam.right=half*a;cam.top=half;cam.bottom=-half;cam.updateProjectionMatrix();renderer.render(scene,cam);
+   renderer.setSize(w,h,false);
+   const half=Math.max(frame.height,frame.width/a)/2;
+   camera.left=-half*a;camera.right=half*a;camera.top=half;camera.bottom=-half;camera.updateProjectionMatrix();render();
+ }
+ function aim(bounds,dir,up,target){
+   const focus=target||bounds.getCenter(vector());
+   camera.up.copy(up);camera.position.copy(focus).addScaledVector(dir.clone().normalize(),diagonal*3);
+   orbit.target.copy(focus);camera.zoom=1;camera.lookAt(focus);camera.updateMatrixWorld();orbit.update();
+   const quat=camera.quaternion.clone().invert();let x=0,y=0;
+   for(const a of [bounds.min.x,bounds.max.x])for(const b of [bounds.min.y,bounds.max.y])for(const c of [bounds.min.z,bounds.max.z]){
+     const q=vector(a,b,c).sub(focus).applyQuaternion(quat);x=Math.max(x,Math.abs(q.x));y=Math.max(y,Math.abs(q.y));
+   }
+   frame={width:Math.max(x*2.25,size.z*.15),height:Math.max(y*2.25,size.z*.15)};resize();
+ }
+ function fit(bounds){aim(bounds,camera.position.clone().sub(orbit.target),camera.up)}
+ const views={
+  front:[[-.22,.10,-1],[0,1,0],'Display and front tray.'],
+  inside:[[.16,.06,1],[0,1,0],'Cover removed. Select a board, ribbon or socket to inspect its source and size.'],
+  rear:[[-.22,.10,1],[0,1,0],'Removable rear cover and four screw seats.'],
+  edge:[[-1,0,.035],[0,0,1],'Long-edge profile and rear taper.'],
+  exploded:[[-1,.34,.60],[0,1,0],'Assembly layers. Move the slider to adjust separation.'],
+  usb:[[.12,1,.30],[0,0,1],'USB-C entry at the top edge.'],
+  card:[[-1,.10,.25],[0,0,1],'Card entry aligned to the microSD breakout.'],
+  audio:[[-1,-.15,.25],[0,0,1],'Headphone opening aligned to the DAC jack.']
+ };
+ function explode(value){
+   const amount=Number(value);el('explode').value=amount;el('amount').value=amount+'%';
+   for(const p of parts.values())p.group.position.z=p.layer*size.z*amount/100;
+   clearMeasurement();scene.updateMatrixWorld(true);
+ }
+ function ghostShell(active){
+   ghost=active;el('ghost').setAttribute('aria-pressed',String(active));
+   for(const key of ['tray','lid'])for(const m of parts.get(key).group.children){
+     m.material.transparent=active;m.material.opacity=active?.16:1;m.material.depthWrite=!active;
+   }
  }
  function show(key){
-   mode=key;const v=views[key];
-   for(const mesh of meshes)mesh.visible=key!=='inside'||mesh.name!=='lid';
-   orbit.target.set(28.5,58.5,6);cam.up.set(...v.up);cam.position.copy(orbit.target).add(new THREE.Vector3(...v.offset));cam.zoom=1;
-   orbit.update();document.querySelector('#caption').textContent=v.caption;
-   for(const b of document.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.mode===key));
-   resize();
+   mode=key;restore();ghostShell(false);explode(key==='exploded'?70:0);
+   if(key==='inside')visible(parts.get('lid'),false);
+   const [dir,up,caption]=views[key];
+   if(data.ports[key]){
+     const pos=vector(...data.ports[key]), span=Math.min(size.x,size.y)*.47;
+     aim(new THREE.Box3().setFromCenterAndSize(pos,vector(span,span,span)),vector(...dir),vector(...up),pos);
+   }else aim(allBounds(),vector(...dir),vector(...up));
+   for(const b of document.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',String(b.dataset.mode===key));
+   el('caption').textContent=caption;
  }
- for(const b of document.querySelectorAll('button'))b.onclick=()=>show(b.dataset.mode);
- orbit.addEventListener('change',()=>renderer.render(scene,cam));new ResizeObserver(resize).observe(canvas);show('front');
-}catch(err){document.querySelector('.fallback').hidden=false;console.error(err)}
-</script>
-<!-- __LICENSE__ -->
-</html>
+ el('part').onchange=e=>selection(e.target.value);
+ el('isolate').onclick=()=>{clearMeasurement();for(const p of parts.values())visible(p,p.id===selected);fit(allBounds())};
+ el('fit').onclick=()=>{const p=parts.get(selected);visible(p,true);fit(p.bounds.clone().translate(p.group.position))};
+ el('restore').onclick=()=>show('front');
+ el('ghost').onclick=()=>{ghostShell(!ghost);render()};
+ el('explode').oninput=e=>{explode(e.target.value);fit(allBounds())};
+ el('measure').onclick=()=>{measuring=!measuring;el('measure').setAttribute('aria-pressed',String(measuring));clearMeasurement();render()};
+ for(const b of document.querySelectorAll('[data-mode]'))b.onclick=()=>show(b.dataset.mode);
+ function measure(hit,p){
+   if(marks.length===2)clearMeasurement();
+   const point=hit.point.clone();marks.push(point.clone().sub(p.group.position));
+   const marker=new THREE.Mesh(new THREE.SphereGeometry(size.z*.042),new THREE.MeshBasicMaterial({color:0xcd4842,depthTest:false}));
+   marker.position.copy(point);marker.renderOrder=10;markGroup.add(marker);
+   if(marks.length===1){el('measurement').textContent='Pick the second surface.';return}
+   const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([markGroup.children[0].position,point]),new THREE.LineBasicMaterial({color:0xcd4842,depthTest:false}));
+   line.renderOrder=10;markGroup.add(line);
+   el('measurement').textContent=marks[0].distanceTo(marks[1]).toFixed(2)+' mm · assembled surface distance';
+ }
+ let down;
+ canvas.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]});
+ canvas.addEventListener('pointerup',e=>{
+   if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>4)return;
+   const r=canvas.getBoundingClientRect();
+   picker.setFromCamera(new THREE.Vector2(2*(e.clientX-r.left)/r.width-1,1-2*(e.clientY-r.top)/r.height),camera);
+   const meshes=[...parts.values()].filter(p=>p.group.visible&&!(ghost&&['tray','lid'].includes(p.id))).flatMap(p=>p.group.children);
+   const hit=picker.intersectObjects(meshes,false)[0];
+   if(hit){const id=hit.object.userData.partId;if(measuring)measure(hit,parts.get(id));else selection(id);render()}
+ });
+ orbit.addEventListener('change',render);selection('tray');show('front');new ResizeObserver(resize).observe(canvas);
+}catch(error){document.querySelector('.fallback').hidden=false;console.error(error)}
+</script><!-- __LICENSE__ --></body></html>

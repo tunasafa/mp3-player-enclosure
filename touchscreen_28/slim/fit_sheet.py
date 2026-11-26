@@ -69,7 +69,7 @@ label(ox,bottom-7,"Carrier and rear datum",11,weight="bold")
 label(216,149,"Dry fit",12,weight="bold")
 for y,s in [(139,"Seat the glass and carrier blank."),(133,"Align the two locating holes."),(127,"Arrows mark flex insertion."),
            (117,"Dots mark flex pin 1."),(111,"LCD 1 meets J1 pad 18."),(105,"Touch 1 meets J2 pad 6."),
-           (91,"Try a 50 × 34 × 10 mm dummy"),(85,"and the mated battery plug."),(72,"Check USB, card and headphone"),(66,"access before ordering the PCB.")]:
+           (94,"Test real 0.30 mm flexes and latches."),(88,"Check both radii and seated reach."),(77,"Use a 50 × 34 × 10 mm cell dummy."),(71,"Fit the PH plug and its mating half."),(60,"Check USB, card and headphones"),(54,"before ordering the carrier.")]:
     label(216,y,s,7.5)
 line([(226,33),(276,33)],color=ink)
 for x in (226,276):line([(x,31),(x,35)],color=ink)
