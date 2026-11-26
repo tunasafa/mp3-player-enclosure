@@ -1,5 +1,7 @@
 # USB bring-up — XIAO ESP32S3 Plus
 
+For the new 2.8-inch YT280S030-DCT, start with the [one-cell fit sample and standalone SD test](../touchscreen_28/README.md#usb-powered-bring-up). The watch-panel measurements and probe sketches below are specific to the earlier panel.
+
 Start with the XIAO connected to the Mac by a USB data cable. Battery, display,
 audio board and microSD breakout stay disconnected during this test.
 

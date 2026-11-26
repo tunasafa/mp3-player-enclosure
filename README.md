@@ -2,12 +2,13 @@
 
 > *I got tired of renting my music.*
 
-This repository contains **two current enclosure models** for the same offline MP3 player project. Both are fit and mechanical prototypes; physical hardware qualification, electronics integration and production release are still outstanding.
+This repository contains **three enclosure models** for the same offline MP3 player project. These are mechanical fit prototypes; physical hardware qualification, electronics integration and production release are still outstanding.
 
 ## Current models
 
 | Model | Controls and display | Exterior | Current files |
 |---|---|---:|---|
+| **2.8-inch touchscreen fit sample** | YT280S030-DCT landscape display, one 50 × 33 × 9 mm cell, XIAO ESP32-S3 Plus | **82 × 92 × 13.4 mm** | [Local 3D viewer](touchscreen_28/preview.html) · [CAD, print files and bench setup](touchscreen_28/README.md) |
 | **P04 clickwheel player** | 4th-generation monochrome clickwheel, 2.0-inch landscape display, Adafruit #6309 headphone output | **115 × 60 × 12.9 mm** | [Model README](revision_04/README.md) · [interactive viewer](https://tunasafa.github.io/mp3-player-enclosure/revision_04/preview.html) |
 | **Model 02 touchscreen player** | 2.4-inch landscape capacitive touchscreen, two battery allocations, Adafruit #6309 headphone output | **64 × 128 × 8.3 mm** | [Model README](touchscreen_02/README.md) · [interactive viewer](https://tunasafa.github.io/mp3-player-enclosure/touchscreen_02/preview.html) |
 
@@ -46,13 +47,14 @@ So I'm building my own player: a physical device with a screen, a clickwheel or 
 ## Repository map
 
 ```text
+touchscreen_28/    Purchased 2.8-inch panel and one-cell fit sample
 revision_04/       P04 clickwheel player; current compact printed-shell branch
 touchscreen_02/    Model 02 touchscreen player; current M02-03 mechanical branch
 touchscreen_01/    Superseded T02 touchscreen prototype and hardware audit
 touchscreen_metal/ T03 construction reference and packing studies
 ```
 
-The historical touchscreen branches are retained to document design decisions. Their dimensions, parts and validation reports do not replace the two current model pages above. The `revision_04/studies/` folders likewise contain rejected or conditional P04 experiments.
+The historical touchscreen branches are retained to document design decisions. Their dimensions, parts and validation reports do not replace the model pages above. The `revision_04/studies/` folders likewise contain rejected or conditional P04 experiments.
 
 ## Rebuild
 
