@@ -5,8 +5,8 @@
 *{box-sizing:border-box}body{margin:0;font:16px/1.45 system-ui,sans-serif;background:#eef1ed;color:#23352e}main{max-width:1140px;margin:0 auto;padding:clamp(16px,3vw,44px)}header,nav,.legend{display:flex;gap:12px;align-items:center;flex-wrap:wrap}header{justify-content:space-between;margin-bottom:16px}h1{font-size:clamp(22px,3vw,34px);line-height:1.2;letter-spacing:-.04em;margin:0}header p{margin:0}button{font:inherit;padding:7px 13px;background:transparent;color:inherit;border:1px solid #9aa8a1;border-radius:5px;cursor:pointer}button[aria-pressed=true]{background:#234a3d;color:white;border-color:#234a3d}.stage{background:radial-gradient(ellipse at 50% 40%,#fff,#e1e6e1);border:1px solid #cbd4cc;position:relative;border-radius:10px;margin-top:12px;overflow:hidden}canvas{width:100%;height:clamp(300px,62vh,690px);display:block;touch-action:none}.legend{padding:12px 16px;font-size:13px;border-top:1px solid #cbd4cc;background:#f7f9f5}.legend span{display:flex;align-items:center;gap:6px}.legend i{width:12px;height:12px;border-radius:2px}.hint{font-size:14px;color:#435d50;margin:12px 0 0}.fallback{position:absolute;inset:10%;background:white;padding:20px}
 </style>
 <main>
-<header><h1>2.8-inch player fit sample</h1><p>82 × 92 × 13.4 mm · one cell</p></header>
-<nav aria-label="Assembly view"><button data-mode="inside" aria-pressed="true">Inside</button><button data-mode="front">Front</button><button data-mode="rear">Rear lid</button><button data-mode="flat">Straight flexes</button></nav>
+<header><h1>2.8-inch player · custom carrier</h1><p>82 × 92 × 14.4 mm · one cell</p></header>
+<nav aria-label="Assembly view"><button data-mode="inside" aria-pressed="true">Inside</button><button data-mode="board">PCB</button><button data-mode="front">Front</button><button data-mode="rear">Rear lid</button><button data-mode="flat">Straight flexes</button></nav>
 <div class="stage"><canvas aria-label="3D fit sample. Drag to orbit and scroll or pinch to zoom."></canvas><p class="fallback" hidden>3D rendering requires WebGL 2. Open assembly.step in a CAD viewer to inspect the parts.</p>
 <div class="legend"></div></div>
 <p class="hint"><span id="caption"></span> Drag to rotate. Scroll or pinch to zoom.</p>
@@ -39,13 +39,15 @@ try {
     item.name=name;items.push(item);scene.add(item);
   }
   const views={
-    inside:{offset:[48,-82,158],caption:'Lid hidden. The blue board envelopes attach to its inner face.'},
+    inside:{offset:[48,-82,158],caption:'Lid removed. Both flexes return to sockets on the populated carrier. The pink volume reserves space for the battery plug pair.'},
+    board:{offset:[8,-25,146],caption:'Component side of the 0.8 mm carrier. Orbit underneath to see the reverse traces.'},
     front:{offset:[26,-42,-171],caption:'Landscape glass and the offset display opening.'},
     rear:{offset:[58,-102,143],caption:'Closed fit sample with broad openings for trial plugs.'},
     flat:{offset:[20,-60,175],caption:'Lid removed. Tail outlines show the two separate exits and nominal reach.'}
   };
   const labels={
-    inside:[['#98bdad','50 × 33 × 9 cell'],['#386755','Adafruit DAC'],['#609eb5','XIAO Plus'],['#818fc1','microSD'],['#404d58','Display']],
+    inside:[['#31785e','Custom PCB'],['#db9b40','LCD / touch flexes'],['#98bdad','Cell'],['#bd8884','Mated plug space'],['#609eb5','XIAO Plus'],['#818fc1','microSD']],
+    board:[['#31785e','Carrier'],['#cbb98b','Solder lands'],['#63585a','Direct ZIF sockets']],
     flat:[['#e6a64f','18-pin LCD'],['#c7802d','6-pin touch']],
     front:[['#223541','57.6 × 43.2 mm active display']],rear:[['#afbbc1','Removable lid']]
   };
@@ -54,10 +56,14 @@ try {
     mode=next;
     for(const item of items){
       const tail=item.name.includes('_tail_');
+      if(mode==='board'){
+        item.visible=['carrier','J1_socket','J2_socket','top_traces','back_traces','lands'].includes(item.name)||/^[RC][0-9]+$/.test(item.name);
+        continue;
+      }
       item.visible= mode==='flat' ? tail||['tray','panel','pixels'].includes(item.name)
         : !tail && (mode!=='inside'||item.name!=='lid');
     }
-    controls.target.set(mode==='flat'?55:41,46,5);
+    controls.target.set(mode==='flat'?55:mode==='board'?30:41,mode==='board'?63:46,5);
     camera.position.copy(controls.target).add(new THREE.Vector3(...views[mode].offset));
     controls.update();
     document.querySelector('#caption').textContent=views[mode].caption;

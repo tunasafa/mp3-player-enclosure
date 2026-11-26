@@ -6,7 +6,9 @@ from pathlib import Path
 
 import numpy as np
 
-from build import COLORS, HERE, LCD_X, LCD_Y, LCD_Z, box, enclosure, module_shapes, tails
+from build import COLORS, HERE, LCD_X, LCD_Y, LCD_Z, box, enclosure, module_shapes, tails, carrier_parts, harness
+import carrier as C
+from pcb_layout import routes
 
 
 def encode(data):
@@ -18,9 +20,44 @@ def triangles(shape):
     return np.array([v.toTuple() for v in vertices], dtype="<f4")[np.array(faces)]
 
 
+def copper_meshes():
+    # The viewer shows the outer copper and exposed lands.
+    artwork = {"top_traces": [], "back_traces": [], "lands": []}
+    def quad(group,points,z):
+        a,b,c,d = [(x,y,z) for x,y in points]
+        artwork[group].extend([a,b,c,a,c,d])
+    wires,_ = routes(HERE/"pcb/carrier.ses")
+    for _,layer,w,a,b in wires:
+        if layer not in ("F.Cu","B.Cu"):
+            continue
+        a,b = np.array(a),np.array(b)
+        vector = b-a
+        normal = np.array([-vector[1],vector[0]])*(w/(2*np.linalg.norm(vector)))
+        top = layer=="F.Cu"
+        quad("top_traces" if top else "back_traces",[a+normal,a-normal,b-normal,b+normal],
+             C.TOP+.004 if top else C.PCB_Z-.004)
+    for p in C.lands():
+        if p.shape=="circle":
+            angles = np.linspace(0,np.pi*2,25)
+            unit = np.column_stack((np.cos(angles),np.sin(angles)))
+            outside=unit*p.w/2+[p.x,p.y]
+            inside=unit*p.drill/2+[p.x,p.y]
+            for i in range(24):
+                quad("lands",[outside[i],outside[i+1],inside[i+1],inside[i]],C.TOP+.009)
+        else:
+            x,y,w,h=p.x,p.y,p.w/2,p.h/2
+            quad("lands",[(x-w,y-h),(x+w,y-h),(x+w,y+h),(x-w,y+h)],C.TOP+.009)
+    for group,color in [("lands","#cbb98b"),("top_traces","#408966"),("back_traces","#568d7b")]:
+        # Duplicate back-facing triangle winding on the reverse copper view.
+        points = np.asarray(artwork[group],dtype="<f4").reshape(-1,3,3)
+        if group=="back_traces":
+            points=points[:,::-1]
+        yield group,color,points
+
+
 def main(three):
     geometries = []
-    shapes = enclosure() | module_shapes() | tails()
+    shapes = enclosure() | module_shapes() | carrier_parts() | harness() | tails()
     # A display-only overlay shows the actual 57.6 x 43.2 active zone inside the bezel.
     shapes["pixels"] = box(LCD_X + 2.6, LCD_Y + 3.4, LCD_Z-0.01, 57.6, 43.2, 0.01)
     colors = COLORS | {"pixels": "#223541"}
@@ -35,6 +72,7 @@ def main(three):
                 geometries.append([name, batch["color"], encode(mapped.astype("<f4").tobytes())])
         else:
             geometries.append([name, colors[name], encode(triangles(shape).tobytes())])
+    geometries.extend([name,color,encode(points.tobytes())] for name,color,points in copper_meshes())
     template = (HERE/"viewer_template.html").read_text()
     for key, path in [("THREE", "build/three.module.min.js"), ("CONTROLS", "examples/jsm/controls/OrbitControls.js")]:
         template = template.replace(f"__{key}__", encode((three/path).read_bytes()))

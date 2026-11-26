@@ -1,0 +1,58 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>2.8-inch portrait player</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#e8e7e1;color:#222c2b;font:15px/1.5 system-ui,sans-serif}main{max-width:1150px;margin:auto;padding:clamp(16px,3.6vw,46px)}header,nav,footer,.numbers{display:flex;align-items:center;flex-wrap:wrap}header{justify-content:space-between;gap:16px}h1{font:500 clamp(25px,4.4vw,46px)/1.05 Georgia,serif;letter-spacing:-.04em;margin:0}.numbers{gap:9px;font:14px ui-monospace,monospace}nav{gap:4px;margin:18px 0 0}button{border:1px solid #a3aaa2;background:none;border-radius:24px;padding:6px 15px;color:inherit;font:inherit;cursor:pointer}button[aria-pressed=true]{background:#273934;border-color:#273934;color:#fff}.stage{background:radial-gradient(ellipse at 53% 38%,#f7f6f0,#e0e1da);border:1px solid #bfc5ba;border-radius:14px;overflow:hidden;position:relative;margin-top:12px}canvas{width:100%;height:clamp(350px,64vh,620px);display:block;touch-action:none}footer{padding:12px 2px;justify-content:space-between;gap:12px;color:#41534b}.hint{font-size:12px}.fallback{position:absolute;inset:25% 12%;background:#fff;padding:24px}a{color:inherit}@media(max-width:580px){footer{align-items:start;flex-direction:column;gap:4px}}
+</style>
+<main><header><h1>2.8-inch portrait player</h1><span class="numbers">57 × 117 × 12.9 mm</span></header>
+<nav aria-label="Assembly view"><button data-mode="front" aria-pressed="true">Front</button><button data-mode="inside">Inside</button><button data-mode="edge">Edge profile</button><button data-mode="rear">Rear</button></nav>
+<div class="stage"><canvas aria-label="3D model. Drag to orbit, scroll or pinch to zoom."></canvas><p class="fallback" hidden>WebGL 2 is required for this view. <a href="assembly.step">Open the assembly STEP</a>.</p></div>
+<footer><span id="caption"></span><span class="hint">Drag to orbit · scroll or pinch to zoom</span></footer></main>
+<script type="importmap">{"imports":{"three":"data:text/javascript;base64,__THREE__","orbit":"data:text/javascript;base64,__CONTROLS__"}}</script>
+<script type="application/json" id="geometry">__GEOMETRY__</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'orbit';
+const canvas=document.querySelector('canvas');
+try{
+ const renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,preserveDrawingBuffer:true});
+ renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+ const scene=new THREE.Scene(),cam=new THREE.OrthographicCamera(-100,100,100,-100,1,1000);
+ const orbit=new OrbitControls(cam,canvas);orbit.maxZoom=4.5;orbit.minZoom=.55;
+ scene.add(new THREE.HemisphereLight(0xfff9eb,0xa6b9bf,1.85));
+ for(const [x,y,z,intensity] of [[-85,120,-140,2.1],[135,65,90,2.4],[-45,-75,125,1.0]]){
+   const lamp=new THREE.DirectionalLight(0xfffcf7,intensity);lamp.position.set(x,y,z);scene.add(lamp);
+ }
+ const meshes=[];
+ for(const [name,tint,encoded] of JSON.parse(document.querySelector('#geometry').textContent)){
+   const bytes=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));
+   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(bytes.buffer),3));geo.computeVertexNormals();
+   const color=Array.isArray(tint)?new THREE.Color(...tint):new THREE.Color(tint);
+   const item=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color,roughness:name==='panel'?.25:.67,metalness:.08}));
+   item.name=name;meshes.push(item);scene.add(item);
+ }
+ const views={
+   front:{offset:[-54,24,-231],up:[0,1,0],caption:'Portrait glass sits 0.28 mm below the front rim.'},
+   inside:{offset:[40,14,238],up:[0,1,0],caption:'One cell in the grip. Both flexes fold directly into the carrier behind the screen.'},
+   edge:{offset:[-240,0,6],up:[0,0,1],caption:'The back tapers to 11.3 mm through the middle. Peak thickness is 12.9 mm.'},
+   rear:{offset:[-50,23,234],up:[0,1,0],caption:'Four recessed screw seats close the removable back.'}
+ };
+ let mode='front';
+ function resize(){
+   const w=canvas.clientWidth,h=canvas.clientHeight,a=w/h;
+   const half=mode==='edge'?Math.max(30,68/a):Math.max(68,39/a);
+   renderer.setSize(w,h,false);cam.left=-half*a;cam.right=half*a;cam.top=half;cam.bottom=-half;cam.updateProjectionMatrix();renderer.render(scene,cam);
+ }
+ function show(key){
+   mode=key;const v=views[key];
+   for(const mesh of meshes)mesh.visible=key!=='inside'||mesh.name!=='lid';
+   orbit.target.set(28.5,58.5,6);cam.up.set(...v.up);cam.position.copy(orbit.target).add(new THREE.Vector3(...v.offset));cam.zoom=1;
+   orbit.update();document.querySelector('#caption').textContent=v.caption;
+   for(const b of document.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.mode===key));
+   resize();
+ }
+ for(const b of document.querySelectorAll('button'))b.onclick=()=>show(b.dataset.mode);
+ orbit.addEventListener('change',()=>renderer.render(scene,cam));new ResizeObserver(resize).observe(canvas);show('front');
+}catch(err){document.querySelector('.fallback').hidden=false;console.error(err)}
+</script>
+<!-- __LICENSE__ -->
+</html>

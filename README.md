@@ -8,7 +8,7 @@ This repository contains **three enclosure models** for the same offline MP3 pla
 
 | Model | Controls and display | Exterior | Current files |
 |---|---|---:|---|
-| **2.8-inch touchscreen fit sample** | YT280S030-DCT landscape display, one 50 × 33 × 9 mm cell, XIAO ESP32-S3 Plus | **82 × 92 × 13.4 mm** | [Local 3D viewer](touchscreen_28/preview.html) · [CAD, print files and bench setup](touchscreen_28/README.md) |
+| **2.8-inch portrait player** | Centred YT280S030-DCT, one 50 × 33 × 9 mm cell, custom carrier and XIAO ESP32-S3 Plus | **57 × 117 × 12.9 mm** | [Local 3D viewer](touchscreen_28/slim/preview.html) · [CAD and print files](touchscreen_28/slim/README.md) · [1:1 comparison](touchscreen_28/slim/fit_sheet.pdf) |
 | **P04 clickwheel player** | 4th-generation monochrome clickwheel, 2.0-inch landscape display, Adafruit #6309 headphone output | **115 × 60 × 12.9 mm** | [Model README](revision_04/README.md) · [interactive viewer](https://tunasafa.github.io/mp3-player-enclosure/revision_04/preview.html) |
 | **Model 02 touchscreen player** | 2.4-inch landscape capacitive touchscreen, two battery allocations, Adafruit #6309 headphone output | **64 × 128 × 8.3 mm** | [Model README](touchscreen_02/README.md) · [interactive viewer](https://tunasafa.github.io/mp3-player-enclosure/touchscreen_02/preview.html) |
 

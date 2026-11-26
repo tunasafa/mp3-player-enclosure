@@ -1,5 +1,7 @@
 # DIY wiring: XIAO ESP32-S3 Plus, 2.8-inch capacitive screen and headphone DAC
 
+For the installed 2.8-inch player, use the [custom carrier, final socket orientation and board layout](../touchscreen_28/README.md#pcb-and-connections). This earlier guide describes the breadboard wiring.
+
 Updated 2026-10-08. User confirmed XIAO ESP32-S3 Plus; its seller does not assemble custom adapters. Enclosure constraints are deferred. This guide is a proposed bench assembly, not tested hardware or an approved final AliExpress cart.
 
 **Current choice:** user accepted eight **direct ESP-to-Adafruit wires**, and wants to solder by hand with no added PCB. The active list is [DIY_SHOPPING_LIST.md](DIY_SHOPPING_LIST.md). Directly wiring loose screen sockets is possible microsoldering work, but requires separate mechanical support, insulation and wire strain relief. No direct-socket construction has been designed/tested here. The screen still needs verified 18P/6P mating sockets and backlight limiting. Short 28 AWG stranded-copper two-core cable can serve power/ground or pairs of signals, but each pair only carries two independent nets.
