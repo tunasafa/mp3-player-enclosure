@@ -15,7 +15,7 @@ GROUPS = defaultdict(list)
 for p in PADS:
     GROUPS[p.ref].append(p)
 SCALE = 1000
-LAYERS = getattr(C,"COPPER_LAYERS",["F.Cu","B.Cu"])
+LAYERS = C.COPPER_LAYERS
 VALUES = {"U1":"XIAO ESP32S3 Plus","U2":"Adafruit 4682","J1":"FH12-18S-0.5SH",
           "J2":"FH12-6S-0.5SH","J3":"DAC 6309 wires","J4":"Battery pigtail",
           **{r:v for r,v,*_ in C.PASSIVES}}
@@ -137,10 +137,7 @@ def board_output(wires,vias):
         rows.append(')')
     for i,(x,y) in enumerate(C.LOCATORS):
         rows.append(f'(footprint "MP3:Locator" (layer "F.Cu") (at {xy(x,y)}) (uuid {uid("loc"+str(i))}) (pad "" np_thru_hole circle (at 0 0) (size 1.8 1.8) (drill 1.8) (layers "*.Cu" "*.Mask")))')
-    legends = [(9.6,37.6,"DAC 1"),(55.0,42.5,"+"),(55.0,45.5,"-"),(39.5,73,"LCD"),(51,87,"TOUCH"),
-               (C.LCD.mouth+2.1,68.25,"F1"),(C.TOUCH.mouth+2.1,83.0,"F1"),
-               (45,52,"CARRIER A"),(12,65,"SD"),(26,51,"U1")]
-    for i,(x,y,label) in enumerate(getattr(C,"LEGENDS",legends)):
+    for i,(x,y,label) in enumerate(C.LEGENDS):
         rows.append(f'(gr_text "{label}" (at {xy(x,y)}) (layer "F.SilkS") (uuid {uid("ink"+str(i))}) (effects (font (size .8 .8) (thickness .14))))')
     for i,(net,layer,w,a,b) in enumerate(wires):
         rows.append(f'(segment (start {xy(*a)}) (end {xy(*b)}) (width {w:.4f}) (layer "{layer}") (net {net_id[net]}) (uuid {uid("s"+str(i))}))')
@@ -156,7 +153,7 @@ def board_output(wires,vias):
             if p.ref in ("J1","J2") and p.number.isdigit():
                 tail = C.LCD if p.ref=="J1" else C.TOUCH
                 dst="flex "+str(tail.flex_pin(int(p.number)))
-            point=C.case_xy(p.x,p.y) if hasattr(C,"case_xy") else (p.x,p.y)
+            point=C.case_xy(p.x,p.y)
             w.writerow([p.ref,p.number,p.net or "open",dst,*point])
 
 

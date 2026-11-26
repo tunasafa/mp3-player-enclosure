@@ -40,7 +40,7 @@ The CAD build checks solid intersections, panel posts, battery clearance, port c
 
 ## Rebuild
 
-Use the same CadQuery 2.6.1, trimesh, Shapely 2, Matplotlib and three.js 0.166.1 environment as the [preceding model](../README.md#rebuild-and-verify). From the repository root run the following commands.
+Use Python with CadQuery 2.6.1, trimesh, Shapely 2 and Matplotlib. The offline viewer generator uses three.js 0.166.1. From the repository root run the following commands.
 
 ```sh
 python touchscreen_28/slim/board.py
@@ -49,4 +49,4 @@ python touchscreen_28/slim/fit_sheet.py
 python touchscreen_28/slim/viewer.py /path/to/node_modules/three
 ```
 
-The carrier sources reuse the published XIAO, Adafruit and Hirose land geometry recorded in the [component notes](../README.md#pcb-and-connections). The previous enclosure and carrier are available for comparison in the [landscape viewer](../preview.html).
+The carrier sources reuse the published XIAO, Adafruit and Hirose land geometry recorded in the [component notes](../README.md#pcb-and-connections). The [life-size fit sheet](fit_sheet.pdf) includes the previous enclosure outline for comparison.

@@ -1,12 +1,10 @@
 """Serviceable portrait enclosure, built in the display drawing datum (millimetres)."""
 from itertools import combinations
-import sys
 import cadquery as cq
 import trimesh
 import carrier as C
 
-sys.path.append(str(C.HERE.parent))
-from build import box, peg, wire, substrate, folded_parts, volume_overlap, connected_surface, COLORS
+from geometry import box, peg, wire, substrate, folded_parts, volume_overlap, connected_surface
 
 X0,Y0,WIDTH,LENGTH = C.X0,C.Y0,C.WIDTH,C.LENGTH
 DEPTH = 12.9
@@ -17,8 +15,17 @@ CELL_X, CELL_Y, CELL_Z = 77.6,39.,.75
 DAC_X,DAC_FAR,DAC_Z = -1.45,70.55,5.52
 SCREWS = [(x,y) for x in (32.1,95.) for y in (37.35,90.65)]
 RADIUS = 5.3
-COLORS = COLORS | {"tray":"#465459","lid":"#58676a","panel":"#1b252a","pixels":"#273b43",
+COLORS = {"XIAO_Plus_envelope":"#609eb5","SD_envelope":"#818fc1","DAC_6309":"#386755",
+          "tray":"#465459","lid":"#58676a","panel":"#1b252a","pixels":"#273b43",
                    "battery_plug_space":"#b79685","cell":"#a8b8b5"}
+COLORS.update({f"DAC_lead_{n}":"#a4aab0" for n in range(1,9)})
+for group in ("cell_lead","pigtail"):
+    COLORS[group+"_1"] = "#c6433c"
+    COLORS[group+"_2"] = "#343638"
+COLORS.update({"SD_shim_1":"#aaa8a1","SD_shim_2":"#aaa8a1"})
+COLORS.update({"carrier":"#31785e","J1_socket":"#63585a","J2_socket":"#63585a",
+               "J1_ribbon":"#db9b40","J2_ribbon":"#eeae60","touch_controller_reserve":"#383b37"})
+COLORS.update({row[0]:"#756655" for row in C.PASSIVES})
 
 
 def back_profile(offset=0):

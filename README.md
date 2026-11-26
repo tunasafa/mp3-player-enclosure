@@ -47,14 +47,15 @@ So I'm building my own player: a physical device with a screen, a clickwheel or 
 ## Repository map
 
 ```text
-touchscreen_28/    Purchased 2.8-inch panel and one-cell fit sample
+touchscreen_28/    2.8-inch portrait model, carrier and bench notes
 revision_04/       P04 clickwheel player; current compact printed-shell branch
 touchscreen_02/    Model 02 touchscreen player; current M02-03 mechanical branch
-touchscreen_01/    Superseded T02 touchscreen prototype and hardware audit
-touchscreen_metal/ T03 construction reference and packing studies
+touchscreen_01/    Compatibility link to the Model 02 viewer
+touchscreen_metal/ Shared manufacturer mesh data for the active viewers
+hardware_bringup/   XIAO USB and standalone microSD tests
 ```
 
-The historical touchscreen branches are retained to document design decisions. Their dimensions, parts and validation reports do not replace the model pages above. The `revision_04/studies/` folders likewise contain rejected or conditional P04 experiments.
+Earlier touchscreen prototypes, the scan study and the landscape carrier are available in Git history at `95e50c2`.
 
 ## Rebuild
 
