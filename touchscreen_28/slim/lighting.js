@@ -111,7 +111,7 @@ function studioDenoiser(){
   });
 }
 
-function createStudio(renderer,scene,camera,bounds,status,control){
+function createStudio(renderer,scene,camera,bounds,status,progress,control){
   const center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3());
   const scale=size.y;
   const env=new GradientEquirectTexture(128);
@@ -135,7 +135,7 @@ function createStudio(renderer,scene,camera,bounds,status,control){
   const floor=new THREE.Mesh(new THREE.PlaneGeometry(scale*18,scale*18),
     new THREE.MeshStandardMaterial({color:0xbfc0b5,roughness:.83}));
   floor.rotation.x=-Math.PI/2;floor.position.set(center.x,bounds.min.y-.18,center.z);scene.add(floor);
-  // Conventional preview lights are only used while manipulating the model.
+  // Conventional lights illuminate the default preview and camera movements.
   const previewLights=new THREE.Group();
   previewLights.add(new THREE.HemisphereLight(0xfff8f0,0xb4bec8,1.35));
   for(const [dir,power] of [[[-1,1,-2],1.9],[[-.6,.85,1],2.1],[[1,-1,.6],.65]]){
@@ -144,8 +144,10 @@ function createStudio(renderer,scene,camera,bounds,status,control){
   scene.add(previewLights);
 
   const supported=renderer.extensions.has('EXT_color_buffer_float');
-  if(!supported){control.checked=false;control.disabled=true}
+  control.checked=false;
+  control.disabled=!supported;
   const maxSamples=256;
+  progress.max=maxSamples;
   let tracer=null,quad=null,signature='',texturesDirty=false,timer=0,frame=0,revision=0;
   function renderPreview(){
     previewLights.visible=true;renderer.setRenderTarget(null);renderer.render(scene,camera);previewLights.visible=false;
@@ -192,9 +194,9 @@ function createStudio(renderer,scene,camera,bounds,status,control){
             displayedSamples=count;
           }
           status.dataset.samples=String(displayedSamples);
-          status.textContent=count?'Rendering · '+count+' / '+maxSamples+' samples':'Tracing first sample…';
+          progress.value=tracer.samples;
           if(count<maxSamples)frame=requestAnimationFrame(sample);
-          else status.textContent='Converged · '+maxSamples+' samples';
+          else {progress.hidden=true;status.textContent='Render complete'}
         }catch(error){fallback(error)}
       }
       sample();
@@ -202,6 +204,7 @@ function createStudio(renderer,scene,camera,bounds,status,control){
   }
   function fallback(error){
     for(const l of previewLights.children)l.visible=true;
+    progress.hidden=true;progress.value=0;status.dataset.samples='0';
     control.checked=false;status.title=String(error);status.textContent='GPU tracing unavailable · preview';
     console.warn('Path tracer:',error);renderPreview();
   }
@@ -212,11 +215,13 @@ function createStudio(renderer,scene,camera,bounds,status,control){
       floor.visible=mode==='iso'&&scene.children.some(g=>g.isGroup&&g.visible&&g.children.some(m=>m.userData.partId==='tray'))&&
         !document.querySelector('#ghost[aria-pressed=true]')&&Number(document.querySelector('#explode').value)===0;
       scene.updateMatrixWorld(true);if(!keepImage||!control.checked)renderPreview();status.dataset.samples='0';
+      progress.value=0;progress.hidden=true;
       if(!supported){status.textContent='GPU tracing unavailable · preview';return}
       if(!control.checked){status.textContent='Raster preview';return}
       if(measuring||markers){status.textContent='Measurement preview';return}
       if(document.hidden){status.textContent='Paused';return}
-      status.textContent='Preparing path trace…';
+      progress.hidden=false;
+      if(status.textContent!=='Refining image…')status.textContent='Refining image…';
       // Clock-only updates can retain the previous lit frame longer than a new camera pose.
       timer=setTimeout(()=>begin(version,keepImage?16:8),keepImage?0:180);
     }

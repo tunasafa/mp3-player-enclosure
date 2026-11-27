@@ -3,6 +3,11 @@
 __SHARED_STYLE__
 select{font:12px Arial,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:7px;width:100%}
 .inspector-note{font-size:11px;line-height:1.55;color:var(--muted);margin:8px 0}
+.trace-feedback{display:flex;align-items:center;gap:10px;min-height:18px;font-size:11px;color:var(--muted)}
+.trace-feedback progress{flex:1;width:0;min-width:0;height:6px;border:0;border-radius:4px;overflow:hidden;appearance:none;background:var(--line);accent-color:var(--green)}
+.trace-feedback progress::-webkit-progress-bar{background:var(--line)}
+.trace-feedback progress::-webkit-progress-value{background:var(--green)}
+.trace-feedback progress::-moz-progress-bar{background:var(--green)}
 #partSize{font:11px monospace;display:block;margin:8px 0 12px}.check input{accent-color:var(--green)}
 .parts label{cursor:pointer}.inspection{align-items:center}
 @media(min-width:861px){.layout{height:clamp(540px,calc(100dvh - 135px),960px)}.stage{min-height:0}.side{min-height:0;overflow-y:auto}}
@@ -19,7 +24,9 @@ select{font:12px Arial,sans-serif;color:var(--ink);background:var(--panel);borde
 <aside class="side" aria-label="Assembly controls"><div class="intro-block"><div class="eyebrow">2.8-inch portrait player</div><h2 class="intro">Fit prototype</h2><p class="description" id="caption" aria-live="polite"></p></div>
 <div class="section"><label class="label" for="explode">EXPLODED ASSEMBLY <output for="explode" id="amount">0%</output></label><input class="range" id="explode" type="range" min="0" max="100" value="0"><div class="range-labels"><span>ASSEMBLED</span><span>SEPARATED</span></div></div>
 <div class="section"><div class="label">INSPECT THE ASSEMBLY</div><nav class="inspection" aria-label="Assembly details"><button class="tiny" data-mode="inside">Inside</button><button class="tiny" data-mode="screen">Screen</button><button class="tiny" data-mode="edge">Edge</button><button class="tiny" data-mode="exploded">Exploded</button><button class="tiny" data-mode="usb">USB-C</button><button class="tiny" data-mode="audio">Headphones</button><button class="tiny" data-mode="card">Internal card</button></nav></div>
-<div class="section"><div class="checks"><label class="check">Path tracing<input id="raylight" type="checkbox" checked></label><output id="traceStatus" class="inspector-note"></output><button class="tiny" id="ghost" aria-pressed="false">Ghost shell</button></div></div>
+<div class="section"><div class="checks"><label class="check">Path tracing<input id="raylight" type="checkbox" autocomplete="off"></label>
+<div class="trace-feedback"><output id="traceStatus"></output><progress id="traceProgress" value="0" aria-label="Path tracing progress" hidden></progress></div>
+<button class="tiny" id="ghost" aria-pressed="false">Ghost shell</button></div></div>
 <div class="section inspector"><label class="label" for="part">COMPONENT</label><select id="part"></select><p class="inspector-note" id="evidence"></p><output id="partSize"></output>
 <div class="inspection"><button class="tiny" id="isolate">Isolate</button><button class="tiny" id="fit">Fit in view</button><button class="tiny" id="measure" aria-pressed="false">Measure</button></div><p class="inspector-note" id="measurement" role="status"></p></div>
 <div class="section parts-section"><div class="label">PART VISIBILITY</div><div id="layers" class="parts"></div></div></aside></main>
@@ -104,7 +111,7 @@ try {
  let mode='front', ghost=false, measuring=false, marks=[], selected='tray', frame;
  const markGroup=new THREE.Group();scene.add(markGroup);
  const lightControl=el('raylight');
- const studio=createStudio(renderer,scene,camera,assembly,el('traceStatus'),lightControl);
+ const studio=createStudio(renderer,scene,camera,assembly,el('traceStatus'),el('traceProgress'),lightControl);
  function render(){studio.draw(mode,measuring,markGroup.children.length)}
  lightControl.onchange=render;
  setInterval(()=>{

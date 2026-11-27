@@ -66,6 +66,16 @@ try {
     throw Error('Trace failed to reach '+minimum+' samples. '+await evaluate("document.querySelector('#traceStatus').textContent+' '+document.querySelector('#traceStatus').title"));
   }
   const framePng=()=>evaluate("document.querySelector('canvas').toDataURL()");
+  const progressHidden=()=>evaluate("document.querySelector('#traceProgress').hidden");
+  assert.equal(await evaluate("document.querySelector('#raylight').checked"),false);
+  await choose('inside');await wait(300);
+  assert.equal(await progressHidden(),true);
+  assert.equal(await evaluate("document.querySelector('#traceStatus').dataset.samples"),'0');
+  await click('#raylight');
+  await waitSamples(4);
+  assert.equal(await evaluate("(()=>{const p=document.querySelector('#traceProgress');return !p.hidden&&p.position>0&&p.position<1&&p.getBoundingClientRect().width>0})()"),true);
+  assert.doesNotMatch(await evaluate("document.querySelector('#traceStatus').textContent"),/\d/);
+  assert.equal(await evaluate("(()=>{document.querySelector('[data-mode=iso]').click();return document.querySelector('#traceProgress').value})()"),0);
   await waitSamples(4);
   await captureInterface('desktop');
   const captures=new Set();
@@ -86,7 +96,10 @@ try {
   await waitSamples(3);
   const traced=await framePng();
   await click('#raylight');
-  assert.notEqual(await evaluate("document.querySelector('#traceStatus').textContent"),'');
+  assert.equal(await progressHidden(),true);
+  assert.equal(await evaluate("document.querySelector('#traceStatus').textContent"),'Raster preview');
+  await wait(250);
+  assert.equal(await evaluate("document.querySelector('#traceProgress').value"),0);
   assert((await framePng())!==traced,'Traced image must differ from raster preview');
   await click('#raylight');await waitSamples(2);
   await choose('screen');
@@ -108,6 +121,7 @@ try {
   assert.equal(await evaluate('document.querySelectorAll("#layers input:checked").length'),1);
   assert.equal(await evaluate("document.querySelector('#partSize').textContent"),'50 × 34 × 10 mm');
   await click('#measure');
+  assert.equal(await progressHidden(),true);
   // Two actual picked points on the isolated, framed battery. Test mouse input and raycasting.
   const {x,y}=await evaluate('(()=>{const r=document.querySelector("canvas").getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()');
   for(const dx of [-10,10])for(const type of ['mousePressed','mouseReleased'])
@@ -132,7 +146,7 @@ try {
   assert(optics.reflection>80 && optics.dark<optics.reflection*.15,JSON.stringify(optics));
   assert.deepEqual(errors,[]);assert.deepEqual(requests,[]);
   console.log('Off-camera shadow and mirror fixtures, centre brightness:',optics);
-  console.log('10 views, LCD transport and seek, seven photo textures, progressive path tracing, component isolation, CAD dimensions, surface measurement, layers, explode, ghost shell, mobile layout and offline loading passed.');
+  console.log('Preview by default, opt-in path tracing, convergence bar, 10 views, LCD controls, photo textures, component inspection, measurement, mobile layout and offline loading passed.');
 } finally {clearTimeout(timer);chrome.kill();await closed;await rm(profile,{recursive:true,force:true,retryDelay:100,maxRetries:4})}
 
 async function offCameraLighting(){
