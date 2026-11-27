@@ -24,8 +24,12 @@ label(12,183,"Print on A4 landscape at 100%. Check the scale bar before comparin
 bottom=44
 left=25.
 rounded(left-12.5,bottom+12.5,82,92,4.5,ec="#a2a399",fc="none",ls="--")
-rounded(left,bottom,P.WIDTH,P.LENGTH,P.RADIUS,fc="#e0e5df",ec=ink)
-rounded(left+3.5,bottom+P.X0+P.LENGTH-C.ROOT_X,50,69.2,.15,fc="#4a5451",ec=ink)
+body=P.portrait(P.body_blank(0,0,1)).faces("<Z").wires().val()
+perimeter=np.array([v.toTuple()[:2] for v in body.positions(np.linspace(0,1,1100).tolist())])
+front=perimeter.copy()
+front[:,0]=P.WIDTH-front[:,0]
+ax.add_patch(Polygon(front+[left,bottom],closed=True,fc="#e0e5df",ec=ink,lw=.7))
+rounded(left+3.5+P.LCD_OVERLAP,bottom+P.X0+P.LENGTH-C.ROOT_X+P.LCD_OVERLAP,50-2*P.LCD_OVERLAP,69.2-2*P.LCD_OVERLAP,.6,fc="#4a5451",ec=ink)
 rect=Rectangle((left+6.9,bottom+P.X0+P.LENGTH-P.GLASS_X-2.6-57.6),43.2,57.6,fc="#768986",ec="none")
 ax.add_patch(rect)
 label(left,bottom-7,"Front",11,weight="bold")
@@ -45,7 +49,7 @@ for x,t in [(12,"12.9"),(60,"11.3")]:
     line([(sx+float(t),y),(sx+18,y)],color=ink);label(sx+19,y-1,t+" mm",7)
 label(sx,bottom-7,"Side",11,weight="bold")
 ox,oy=151.,bottom
-rounded(ox,oy,P.WIDTH,P.LENGTH,P.RADIUS,fc="none",ec="#a2a399")
+ax.add_patch(Polygon(perimeter+[ox,oy],closed=True,fill=False,ec="#a2a399",lw=.7))
 outline=[rear(*pt)+[ox,oy] for pt in C.OUTLINE]
 ax.add_patch(Polygon(outline,closed=True,ec=ink,fc="#dbe8df",lw=.65))
 for p in C.lands():
@@ -67,9 +71,9 @@ ax.add_patch(Rectangle((x,y),50,34,lw=.6,ec="#83958a",fc="none",ls=":"))
 label(x+25,y+15,"Cell allowance",7,ha="center")
 label(ox,bottom-7,"Carrier and rear datum",11,weight="bold")
 label(216,149,"Dry fit",12,weight="bold")
-for y,s in [(139,"Seat the glass and carrier blank."),(133,"Align the two locating holes."),(127,"Arrows mark flex insertion."),
+for y,s in [(139,"Rear-load glass onto continuous rim."),(133,"Align the two locating holes."),(127,"Arrows mark flex insertion."),
            (117,"Dots mark flex pin 1."),(111,"LCD 1 meets J1 pad 18."),(105,"Touch 1 meets J2 pad 6."),
-           (94,"Test real 0.30 mm flexes and latches."),(88,"Check both radii and seated reach."),(77,"Use a 50 × 34 × 10 mm cell dummy."),(71,"Fit the PH plug and its mating half."),(60,"Check USB, card and headphones"),(54,"before ordering the carrier.")]:
+           (94,"Test real 0.30 mm flexes and latches."),(88,"Check both radii and seated reach."),(77,"Use a 50 × 34 × 10 mm cell dummy."),(71,"Fit the PH plug and its mating half."),(60,"Latch card, check closed wall,"),(54,"then check USB and headphones.")]:
     label(216,y,s,7.5)
 line([(226,33),(276,33)],color=ink)
 for x in (226,276):line([(x,31),(x,35)],color=ink)

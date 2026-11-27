@@ -1,62 +1,71 @@
-<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Touchscreen 28 · 3D assembly</title>
-<style>
-:root{color-scheme:light;--ink:#243734;--muted:#53655f;--line:#b8c6bf;--paper:#f5f6f0;--accent:#285a4c}*{box-sizing:border-box}
-body{margin:0;color:var(--ink);background:var(--paper);font:15px/1.45 system-ui,sans-serif}main{max-width:1520px;margin:auto;padding:clamp(12px,2.8vw,40px)}
-header,.bar,.row,footer{display:flex;align-items:center;flex-wrap:wrap;gap:8px}header{justify-content:space-between;margin-bottom:20px}h1{font:500 clamp(29px,4vw,47px)/1 Georgia,serif;letter-spacing:-.04em;margin:0}
-output,.dim{font:13px ui-monospace,monospace}button,select{color:var(--ink);font:inherit;border:1px solid var(--line);border-radius:7px;padding:5px 10px;background:#fff;cursor:pointer}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #c7913e}button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:white}button:disabled{opacity:.5;cursor:default}
-.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(215px,260px);gap:18px;align-items:start}.stage{margin-top:10px;position:relative;background:radial-gradient(ellipse at 50% 34%,#fbfaf5,#d9e1dc);border:1px solid var(--line);border-radius:12px;overflow:hidden}
-canvas{width:100%;height:clamp(350px,66vh,830px);display:block;touch-action:none}.fallback{position:absolute;inset:15%;background:white;padding:20px;height:max-content}footer{justify-content:space-between;margin:8px 0;color:var(--muted);font-size:13px}
-aside{border:1px solid var(--line);border-radius:12px;background:#fff;padding:15px}h2,summary{font-size:15px;font-weight:650;margin:0 0 8px}summary{cursor:pointer;margin:0}details{border-top:1px solid var(--line);padding-top:10px;margin-top:12px}
-.field{display:block;margin-bottom:5px;color:var(--muted);font-size:13px}select{width:100%}#evidence{margin:8px 0 4px;min-height:2.9em;font-size:13px;color:var(--muted)}
-#partSize{margin-bottom:9px;display:block}.row button{font-size:13px}.controls{margin:10px 0}.range{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;font-size:13px}input{accent-color:var(--accent)}
-.range input{width:100%}#layers label{display:flex;align-items:center;gap:5px;font-size:13px;padding:2px 0}#layers{max-height:35vh;overflow:auto;margin-top:6px}
-a{color:var(--accent)}#measurement{margin:6px 0;color:var(--accent);font-size:13px}.links{margin-top:12px;font-size:13px}.bar{gap:4px}.bar button{font-size:14px}
-@media(max-width:790px){.layout{grid-template-columns:1fr;gap:5px}canvas{height:52vh;min-height:280px}#layers{max-height:none;columns:2}aside{margin-top:6px}header{margin-bottom:12px}}
-</style></head><body>
-<main><header><h1>Touchscreen 28</h1><output id="size" aria-label="Enclosure dimensions"></output></header>
-<div class="layout"><section aria-label="3D viewport">
-<nav class="bar" aria-label="Assembly views">
-<button data-mode="front">Front</button><button data-mode="inside">Inside</button><button data-mode="rear">Rear</button><button data-mode="edge">Edge</button><button data-mode="exploded">Exploded</button><button data-mode="usb">USB-C</button><button data-mode="card">microSD</button><button data-mode="audio">Headphones</button>
-</nav>
-<div class="stage"><canvas aria-label="Touchscreen 28 assembly. Drag to orbit and pinch or scroll to zoom."></canvas><div class="fallback" hidden>The 3D view could not start. Enable WebGL 2 or <a href="assembly.step">open the assembly STEP</a>.</div><noscript>Enable JavaScript to inspect the assembly.</noscript></div>
-<footer><span id="caption" aria-live="polite"></span><span>Drag to orbit · pinch to zoom · click a part to inspect</span></footer></section>
-<aside aria-label="Assembly inspector"><h2>Inspect assembly</h2><label class="field" for="part">Component</label><select id="part"></select><p id="evidence"></p><output id="partSize"></output>
-<div class="row"><button id="isolate">Isolate</button><button id="fit">Fit in view</button><button id="restore">Show assembly</button></div>
-<div class="controls"><label class="range" for="explode">Explode <input id="explode" type="range" min="0" max="100" value="0"><output id="amount">0%</output></label></div>
-<div class="row"><button id="ghost" aria-pressed="false">Ghost shell</button><button id="measure" aria-pressed="false">Measure</button></div><p id="measurement" role="status"></p>
-<details><summary>Part visibility</summary><div id="layers"></div></details>
-<div class="links"><a href="assembly.step">Assembly STEP</a> · <a href="fit_sheet.pdf">1:1 fit sheet</a></div></aside></div></main>
-<script type="importmap">{"imports":{"three":"data:text/javascript;base64,__THREE__","orbit":"data:text/javascript;base64,__CONTROLS__"}}</script>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>mytunas · Touchscreen 28 / PLA fit assembly</title><style>
+__SHARED_STYLE__
+select{font:12px Arial,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:7px;width:100%}
+.inspector-note{font-size:11px;line-height:1.55;color:var(--muted);margin:8px 0}
+#partSize{font:11px monospace;display:block;margin:8px 0 12px}.check input{accent-color:var(--green)}
+.parts label{cursor:pointer}.inspection{align-items:center}
+@media(min-width:861px){.layout{height:clamp(540px,calc(100dvh - 135px),960px)}.stage{min-height:0}.side{min-height:0;overflow-y:auto}}
+@media(max-width:860px){.section.inspector{grid-column:1/-1}.stage .view-buttons{max-width:calc(100% - 45px);flex-wrap:wrap}}
+</style></head><body><div class="page">
+<header class="masthead"><div class="wordmark">MYTUNAS <span>/ TOUCHSCREEN 28</span></div><div class="revision">PORTRAIT PLAYER &nbsp; / &nbsp; PLA FIT PROTOTYPE</div></header>
+<main class="layout"><section class="stage no-select" aria-label="Interactive mechanical assembly">
+<canvas class="viewport" tabindex="0" aria-label="Touchscreen 28 assembly. Drag to orbit, scroll or pinch to zoom."></canvas>
+<div class="stage-top"><div><div class="eyebrow">Assembly / millimetres</div><h1 id="viewname" class="viewname">Touchscreen 28</h1></div><div class="badge">PLA fit pending</div></div>
+<nav class="view-buttons" aria-label="Assembly views"><button class="tiny" data-mode="front">Front</button><button class="tiny" data-mode="rear">Rear</button><button class="tiny" data-mode="iso">3D</button><button class="tiny" id="restore">Reset</button></nav>
+<div class="stage-bottom"><div class="dimension"><output id="size"></output><small>Width × length × thickness</small></div><div class="orbit-hint">Drag to orbit · pinch to zoom<br>Click a surface to inspect</div></div>
+<div class="fallback error" role="alert" hidden>The model could not start. Enable WebGL 2 or <a href="assembly.step">open the assembly STEP</a>.</div>
+<noscript>Enable JavaScript to inspect the assembly.</noscript></section>
+<aside class="side" aria-label="Assembly controls"><div class="intro-block"><div class="eyebrow">2.8-inch portrait player</div><h2 class="intro">Fit prototype</h2><p class="description" id="caption" aria-live="polite"></p></div>
+<div class="section"><label class="label" for="explode">EXPLODED ASSEMBLY <output for="explode" id="amount">0%</output></label><input class="range" id="explode" type="range" min="0" max="100" value="0"><div class="range-labels"><span>ASSEMBLED</span><span>SEPARATED</span></div></div>
+<div class="section"><div class="label">INSPECT THE ASSEMBLY</div><nav class="inspection" aria-label="Assembly details"><button class="tiny" data-mode="inside">Inside</button><button class="tiny" data-mode="edge">Edge</button><button class="tiny" data-mode="exploded">Exploded</button><button class="tiny" data-mode="usb">USB-C</button><button class="tiny" data-mode="audio">Headphones</button><button class="tiny" data-mode="card">Internal card</button></nav></div>
+<div class="section"><div class="checks"><label class="check">Ray-traced lighting<input id="raylight" type="checkbox" checked></label><button class="tiny" id="ghost" aria-pressed="false">Ghost shell</button></div></div>
+<div class="section inspector"><label class="label" for="part">COMPONENT</label><select id="part"></select><p class="inspector-note" id="evidence"></p><output id="partSize"></output>
+<div class="inspection"><button class="tiny" id="isolate">Isolate</button><button class="tiny" id="fit">Fit in view</button><button class="tiny" id="measure" aria-pressed="false">Measure</button></div><p class="inspector-note" id="measurement" role="status"></p></div>
+<div class="section parts-section"><div class="label">PART VISIBILITY</div><div id="layers" class="parts"></div></div></aside></main>
+<footer class="footer"><nav aria-label="Prototype files"><a href="assembly.step">Assembly STEP</a><a href="fit_sheet.pdf">1:1 fit sheet</a><a href="tray.stl">Front tray STL</a><a href="lid.stl">Rear cover STL</a></nav><div class="offline">EMBEDDED GEOMETRY / FULLY OFFLINE</div></footer></div>
+<script type="importmap">{"imports":{"three":"data:text/javascript;base64,__THREE__","orbit":"data:text/javascript;base64,__CONTROLS__","room":"data:text/javascript;base64,__ROOM__","utils":"data:text/javascript;base64,__UTILS__"}}</script>
 <script type="application/json" id="geometry">__GEOMETRY__</script>
 <script type="module">
 import * as THREE from 'three';
 import {OrbitControls} from 'orbit';
+import {RoomEnvironment} from 'room';
+import {toCreasedNormals} from 'utils';
+__LIGHTING__
 const el=id=>document.getElementById(id), canvas=document.querySelector('canvas');
 try {
  const renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,preserveDrawingBuffer:true});
  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
  const scene=new THREE.Scene(), camera=new THREE.OrthographicCamera(), orbit=new OrbitControls(camera,canvas);
  const vector=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
- const render=()=>renderer.render(scene,camera);
- scene.add(new THREE.HemisphereLight(0xfffaf1,0x9eafad,1.8));
- for(const [dir,power] of [[[-1,1,-2],2],[[1,1,2],2.1],[[-1,-1,1],1]]) {
+ const draw=rayLighting(renderer,scene,camera);
+ const render=()=>draw(el('raylight').checked);
+ el('raylight').onchange=render;
+ const room=new RoomEnvironment(),generator=new THREE.PMREMGenerator(renderer);
+ const studio=generator.fromScene(room,.035);scene.environment=studio.texture;scene.environmentIntensity=.88;
+ generator.dispose();room.dispose();
+ renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.02;
+ scene.add(new THREE.HemisphereLight(0xfffaf1,0x9eafad,.75));
+ for(const [dir,power] of [[[-1,1,-2],1.6],[[-.6,.85,1],2.0],[[1,-1,.6],.65]]) {
    const light=new THREE.DirectionalLight(0xfffbf5,power);light.position.set(...dir);scene.add(light);
  }
  const data=JSON.parse(el('geometry').textContent), parts=new Map(), picker=new THREE.Raycaster();
+ const photos=new Map(),loader=new THREE.TextureLoader();
+ await Promise.all(Object.entries(data.photos).map(async ([key,source])=>{
+   const texture=await loader.loadAsync(source.image);texture.colorSpace=THREE.SRGBColorSpace;
+   texture.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+   function axis(v){const a=new THREE.Vector2(...v);return a.divideScalar(a.lengthSq())}
+   photos.set(key,{texture,origin:new THREE.Vector2(...source.origin),right:axis(source.right),down:axis(source.down)});
+ }));
  const bytes=encoded=>Uint8Array.from(atob(encoded),c=>c.charCodeAt(0)).buffer;
  for(const entry of data.parts){
    const group=new THREE.Group();scene.add(group);
-   for(const [tint,points,indices,width] of entry.meshes){
-     const geo=new THREE.BufferGeometry();
+   for(const [tint,points,indices,width,finish] of entry.meshes){
+     let geo=new THREE.BufferGeometry();
      geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(bytes(points)),3));
      const index=width===2?new Uint16Array(bytes(indices)):new Uint32Array(bytes(indices));
-     geo.setIndex(new THREE.BufferAttribute(index,1));geo.computeVertexNormals();geo.computeBoundingBox();
-     const color=Array.isArray(tint)?new THREE.Color(...tint):new THREE.Color(tint);
-     const material=new THREE.MeshStandardMaterial({color,flatShading:true,roughness:.66,metalness:.10,
-       transparent:entry.reserve,opacity:entry.reserve?.29:1,depthWrite:!entry.reserve});
+     geo.setIndex(new THREE.BufferAttribute(index,1));if(finish==="pla"){geo=toCreasedNormals(geo,Math.PI/6)}else{geo.computeVertexNormals()}geo.computeBoundingBox();
+     const material=componentMaterial(tint,finish,photos.get(entry.id),entry.reserve);
      const isSurface=geo.boundingBox.max.z-geo.boundingBox.min.z<1e-5;
      if(isSurface){material.side=THREE.DoubleSide;material.polygonOffset=true;material.polygonOffsetFactor=-2;material.polygonOffsetUnits=-2}
      const mesh=new THREE.Mesh(geo,material);mesh.userData.partId=entry.id;group.add(mesh);
@@ -64,25 +73,11 @@ try {
    const bounds=new THREE.Box3().setFromObject(group);
    const option=new Option(entry.name,entry.id);el('part').add(option);
    const label=document.createElement('label'),check=document.createElement('input');check.type='checkbox';
-   label.append(check,document.createTextNode(entry.name));el('layers').append(label);
+   const swatch=document.createElement('span');swatch.className='swatch';
+   const tint=entry.meshes[0][0];swatch.style.background=Array.isArray(tint)?'#'+new THREE.Color(...tint).getHexString():tint;
+   label.append(check,swatch,document.createTextNode(entry.name));el('layers').append(label);
    parts.set(entry.id,{...entry,group,bounds,check});
    check.onchange=()=>{group.visible=check.checked;clearMeasurement();render()};
- }
- // Printed identification and the taped cell edge are surface artwork.
- for(const mark of data.markings){
-   const artwork=document.createElement('canvas');artwork.width=512;artwork.height=Math.round(512*mark.height/mark.width);
-   const ctx=artwork.getContext('2d'),w=artwork.width,h=artwork.height;
-   if(mark.edgeBand){ctx.fillStyle='#be932d';ctx.fillRect(w*(1-mark.edgeBand),0,w*mark.edgeBand,h)}
-   ctx.fillStyle='#37413d';ctx.textAlign='center';ctx.textBaseline='middle';
-   const font=Math.min(w/(mark.lines[1].length*.75),h*.15);
-   ctx.font=Math.round(font)+'px monospace';
-   mark.lines.forEach((line,i)=>ctx.fillText(line,w*(1-mark.edgeBand)/2,h*.5+(i-.5)*font*1.4));
-   const texture=new THREE.CanvasTexture(artwork);texture.colorSpace=THREE.SRGBColorSpace;
-   const mat=new THREE.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false,
-     polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});
-   const decal=new THREE.Mesh(new THREE.PlaneGeometry(mark.width,mark.height),mat);
-   decal.position.set(...mark.centre);decal.userData.partId=mark.part;decal.raycast=()=>{};
-   parts.get(mark.part).group.add(decal);
  }
  const assembly=parts.get('tray').bounds.clone().union(parts.get('lid').bounds);
  const size=assembly.getSize(vector()), centre=assembly.getCenter(vector()), diagonal=size.length();
@@ -124,13 +119,14 @@ try {
  }
  function fit(bounds){aim(bounds,camera.position.clone().sub(orbit.target),camera.up)}
  const views={
-  front:[[-.22,.10,-1],[0,1,0],'Display and front tray.'],
+  iso:[[-.9,.46,-1],[0,1,0],'Rear-loaded touchscreen, internal storage and two exposed connectors.'],
+  front:[[-.22,.10,-1],[0,1,0],'The front rim overlaps the glass on all four sides.'],
   inside:[[.16,.06,1],[0,1,0],'Cover removed. Select a board, ribbon or socket to inspect its source and size.'],
   rear:[[-.22,.10,1],[0,1,0],'Removable rear cover and four screw seats.'],
   edge:[[-1,0,.035],[0,0,1],'Long-edge profile and rear taper.'],
   exploded:[[-1,.34,.60],[0,1,0],'Assembly layers. Move the slider to adjust separation.'],
   usb:[[.12,1,.30],[0,0,1],'USB-C entry at the top edge.'],
-  card:[[-1,.10,.25],[0,0,1],'Card entry aligned to the microSD breakout.'],
+  card:[[-.65,-.14,1],[0,1,0],'Seated card on the breakout. Remove the back for access.'],
   audio:[[-1,-.15,.25],[0,0,1],'Headphone opening aligned to the DAC jack.']
  };
  function explode(value){
@@ -146,19 +142,22 @@ try {
  }
  function show(key){
    mode=key;restore();ghostShell(false);explode(key==='exploded'?70:0);
-   if(key==='inside')visible(parts.get('lid'),false);
+   if(key==='inside'||key==='card')visible(parts.get('lid'),false);
    const [dir,up,caption]=views[key];
-   if(data.ports[key]){
+   if(key==='card'){
+     const region=parts.get('SD_4682').bounds.clone().union(parts.get('microSD_card').bounds);
+     aim(region,vector(...dir),vector(...up));
+   }else if(data.ports[key]){
      const pos=vector(...data.ports[key]), span=Math.min(size.x,size.y)*.47;
      aim(new THREE.Box3().setFromCenterAndSize(pos,vector(span,span,span)),vector(...dir),vector(...up),pos);
    }else aim(allBounds(),vector(...dir),vector(...up));
    for(const b of document.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',String(b.dataset.mode===key));
-   el('caption').textContent=caption;
+   el('viewname').textContent=document.querySelector('[data-mode='+key+']').textContent+' view';el('caption').textContent=caption;
  }
  el('part').onchange=e=>selection(e.target.value);
  el('isolate').onclick=()=>{clearMeasurement();for(const p of parts.values())visible(p,p.id===selected);fit(allBounds())};
  el('fit').onclick=()=>{const p=parts.get(selected);visible(p,true);fit(p.bounds.clone().translate(p.group.position))};
- el('restore').onclick=()=>show('front');
+ el('restore').onclick=()=>show('iso');
  el('ghost').onclick=()=>{ghostShell(!ghost);render()};
  el('explode').oninput=e=>{explode(e.target.value);fit(allBounds())};
  el('measure').onclick=()=>{measuring=!measuring;el('measure').setAttribute('aria-pressed',String(measuring));clearMeasurement();render()};
@@ -183,6 +182,6 @@ try {
    const hit=picker.intersectObjects(meshes,false)[0];
    if(hit){const id=hit.object.userData.partId;if(measuring)measure(hit,parts.get(id));else selection(id);render()}
  });
- orbit.addEventListener('change',render);selection('tray');show('front');new ResizeObserver(resize).observe(canvas);
+ orbit.addEventListener('change',render);selection('tray');show('iso');new ResizeObserver(resize).observe(canvas);
 }catch(error){document.querySelector('.fallback').hidden=false;console.error(error)}
 </script><!-- __LICENSE__ --></body></html>

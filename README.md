@@ -2,7 +2,7 @@
 
 > *I got tired of renting my music.*
 
-**Touchscreen 28 is the active prototype.** The next PLA fit build uses the one-cell portrait enclosure in `touchscreen_28/slim/`. It measures **57 × 117 × 12.9 mm** at the ends and tapers to **11.3 mm** in the middle.
+**Touchscreen 28 is the active prototype.** The next PLA fit build uses the one-cell portrait enclosure in `touchscreen_28/slim/`. The body is **57 mm wide**, with a local **58.55 mm** width over the enclosed microSD card. It is **117 mm long** and **12.9 mm thick** at the ends, tapering to **11.3 mm** in the middle.
 
 **[Open the interactive Touchscreen 28 viewer](https://tunasafa.github.io/mp3-player-enclosure/touchscreen_28/slim/preview.html)**
 
@@ -10,9 +10,9 @@
 
 ## Build the PLA fit prototype
 
-Print the [front tray](touchscreen_28/slim/tray.stl), [rear cover](touchscreen_28/slim/lid.stl) and [carrier blank](touchscreen_28/slim/carrier_blank.stl) at 100%. Start with the unpowered 2.8-inch YT280S030-DCT, its two flex tails and a dummy sized to the factory battery dimensions of 50 × 34 × 10 mm. Check socket engagement, lid closure and access for USB-C, the microSD card and the headphone plug. Physical fit and powered testing are pending.
+Print the [front tray](touchscreen_28/slim/tray.stl), [rear cover](touchscreen_28/slim/lid.stl) and [carrier blank](touchscreen_28/slim/carrier_blank.stl) at 100%. Start with the unpowered 2.8-inch YT280S030-DCT, its two flex tails and a dummy sized to the factory battery dimensions of 50 × 34 × 10 mm. Latch the microSD before closing the case. The card is serviced through the removable back. Check the continuous glass bonding land, lid register and the uncovered USB-C and headphone openings. Physical fit and powered testing are pending.
 
-In the viewer, open **Inside** to inspect the boards or **Exploded** to see the stack. Select a part for its CAD source and dimensions. The two closed-latch socket models show interference with the flex stiffeners. Checking both ribbons in the PLA assembly is the next design decision before ordering the PCB.
+Open **Inside** to inspect the photographed board faces and both flexes, **Internal card** for the seated microSD, or **Exploded** for the assembly stack. Toggle **Ray-traced lighting** to compare reflections and contact shadows. Select a part for its CAD source and dimensions. The two closed-latch socket models show interference with the flex stiffeners. Checking both ribbons in the PLA assembly is the next design decision before ordering the PCB.
 
 The planned custom carrier holds the Seeed XIAO ESP32S3 Plus, the intact Adafruit #4682 microSD breakout and two 0.5 mm FPC sockets. The intact Adafruit #6309 DAC connects by a short harness. The separate breadboard adapters are for electrical bring-up.
 

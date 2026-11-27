@@ -22,6 +22,18 @@ def socket(t):
 def sd_board():
     return model("4682.step").rotate((0,0,0),(0,0,1),180).translate((*C.SD,C.TOP+.30))
 
+def installed_card():
+    # X1 R180 at (19.685, 6.731) on Adafruit's Eagle board. The middle
+    # dashed outline is the latched position; the outer outline is ejected.
+    rear=6.731+16.92
+    left=19.685-11.29
+    outline=[(.85,0),(10.15,0),(11,-.85),(11,-14.7),(10.7,-15),(1.70,-15),
+             (1.70,-9.5),(0,-7.85),(0,-7.2),(.55,-6.6),(0,-6),(0,-.85)]
+    plate=cq.Workplane("XY").polyline(outline).close().extrude(.70)
+    plate=plate.union(box(.85,-.65,.70,9.3,.64,.30))
+    card=plate.translate((left,rear,2.50)).rotate((0,0,0),(0,0,1),180)
+    return card.translate((*C.SD,C.TOP+.30))
+
 def passive(ref,x,y):
     return model(ref[0]+"_0805_2012Metric.step").translate((x,y,C.TOP))
 

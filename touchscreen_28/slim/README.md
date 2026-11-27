@@ -1,6 +1,6 @@
 # 2.8-inch portrait player
 
-**57 × 117 × 12.9 mm**, tapering to **11.3 mm** through the middle. The 50 mm display body and the 43.2 mm active pixel width are centred across the case. USB-C exits at the top. Headphones and microSD enter through one long edge. The removable back has four recessed screw seats.
+**58.55 × 117 × 12.9 mm** at the maximum envelope. The main body is 57 mm wide and tapers to 11.3 mm thick through the middle. A local 1.55 mm widening encloses the installed card. USB-C exits at the top and headphones plug into the side. Both remain usable with the cover installed.
 
 [Interactive model](https://tunasafa.github.io/mp3-player-enclosure/touchscreen_28/slim/preview.html) · [Assembly STEP](assembly.step) · [Life-size comparison and fit sheet](fit_sheet.pdf) · [KiCad carrier](pcb/carrier.kicad_pcb)
 
@@ -8,24 +8,32 @@
 
 | Outside dimensions | Previous model | Portrait model |
 |---|---:|---:|
-| Width | 82 mm | 57 mm |
+| Maximum width | 82 mm | 58.55 mm |
 | Length | 92 mm | 117 mm |
 | Maximum thickness | 14.4 mm | 12.9 mm |
-| Bounding footprint | 7,544 mm² | 6,669 mm² |
-| Bounding-box volume | 108.63 cm³ | 86.03 cm³ |
+| Bounding footprint | 7,544 mm² | 6,850 mm² |
+| Bounding-box volume | 108.63 cm³ | 88.37 cm³ |
 
-The portrait layout is 25 mm narrower and 25 mm longer. It uses 11.6% less bounding footprint and 20.8% less bounding-box volume. The full-size overlay on the fit sheet shows this trade at hand-held scale.
+The maximum portrait envelope is 23.45 mm narrower and 25 mm longer. The card pocket adds width locally along one edge. The full-size overlay on the fit sheet shows this trade at hand-held scale.
 
 ## How the parts fit
 
-- The YT280S030-DCT loads from the front. Its face sits 0.28 mm below the rim, with a 0.25 mm nominal assembly gap. Four ledges accept 0.15 mm perimeter tape under the panel backing. The CAD includes the four 0.95 mm locating posts from the drawing. Both 0.5 mm flexes fold onto the component side of the carrier, contacts toward the screen. The trial bend radii are 1.84 mm for the LCD and 3.09 mm for touch. In the closed KiCad socket models the two stiffeners interfere with the jaws. Verify actual engagement and latch closure before committing these locations to copper.
-- The intact Adafruit #6309 DAC sits in a cutout in the carrier at the top of the player. The carrier substrate clears the DAC board edge by 0.50 mm. The DAC sits directly above the display, with 0.36 mm over the maximum rear-post plane. Its existing jack faces the side wall. An eight-wire loom joins the DAC to J3.
+- The YT280S030-DCT loads into the tray from the rear. The 0.40 mm front lip covers at least 0.90 mm of the glass border around the full window and leaves the active area clear. A 0.15 mm trial tape layer sets the glass face 0.55 mm behind the front. The module pocket has 0.20 mm lateral clearance per side. The CAD includes the four 0.95 mm locating posts from the drawing. Both 0.5 mm flexes fold onto the component side of the carrier, contacts toward the screen. The trial bend radii are 1.70 mm for the LCD and 2.95 mm for touch. In the closed KiCad socket models the two stiffeners interfere with the jaws. Verify actual engagement and latch closure before committing these locations to copper.
+- The intact Adafruit #6309 DAC sits in a cutout in the carrier at the top of the player. The carrier substrate clears the DAC board edge by 0.50 mm. The DAC sits directly above the display, with 0.25 mm clearance above the rear locating posts. Its existing jack faces the side wall. An eight-wire loom joins the DAC to J3.
 - The XIAO ESP32-S3 Plus and the Adafruit #4682 microSD board mount on the carrier. The SD board sits on 0.30 mm shims and short soldered pins. Trim the pin tails to a maximum 0.25 mm below the carrier. The roof tapers above the SD board and ribbons. The open-lid model reserves space for each connector latch.
 - One cell lies across the lower grip. The factory 103450 manual specifies 50 × 34 × 10 mm. The model uses that size for the pouch. The sample was measured at about 50 × 33 × 9 mm. Across the full larger envelope, the nominal thickness is **0.60 mm front skin + 0.15 mm liner + 10.00 mm cell + 1.50 mm overhead + 0.65 mm rear skin**. The lead exits at the taped short edge and goes to a 16.5 × 7.5 × 6.5 mm space for the mated plug. Page 3 of the factory manual identifies a PH2.0-2P plug. The battery-side housing follows the JST PHR-2 drawing. Measure the mating pigtail, verify polarity and confirm the pack supplier’s expansion allowance before closure.
 
+## Closures and card service
+
+Latch the card on the breakout before installing the lid. The Adafruit footprint supplies the seated position, including the exposed card edge. The enclosed pocket gives its rear edge about **0.30 mm clearance** to a **1.15 mm nominal wall**. With the cover removed, the card can travel outward above the tray. Check the actual card in both seated and released positions. The reader STEP has rigid contacts.
+
+The 0.50 mm outer step on the tray registers 0.60 mm into the cover, with 0.15 mm lateral and axial trial clearances. The screen has a continuous flat tape land. The four blind screw pilots and 2.92 × 1.0 mm counterbores provide flat under-head washer lands. The USB and headphone connectors have stepped entry bores, face lands and a 0.20 mm axial trial gap ahead of the connector faces. Try your actual plugs and their moulded shoulders. Any future gasket needs a thickness and compression check against these lands. The connector mouths are exposed and ingress performance is untested.
+
 ## Inspect the assembly
 
-Open **Inside** to see the carrier in place. Select a component to read its source and its assembled width, length and height. **Isolate** hides the surrounding parts. **Exploded** separates the layers. The three port views centre on the actual housing cuts. **Measure** gives the distance between two picked mesh surfaces in the assembled position, including when parts are separated on screen. Clearance volumes are available under **Part visibility**.
+Open **Inside** to see the carrier in place. Select a component to read its source and its assembled width, length and height. **Isolate** hides the surrounding parts. **Exploded** separates the layers. USB-C and Headphones centre on their openings. **Internal card** removes the lid and frames the seated card and breakout. **Measure** gives the distance between two picked mesh surfaces in the assembled position, including when parts are separated on screen. Clearance volumes are available under **Part visibility**.
+
+**Ray-traced lighting** adds one screen-space reflection and short contact-shadow rays to the studio-lit materials. Photographs are registered to the three boards, battery label, metal display back and both flex tails. [Texture sources](textures/README.md)
 
 The DAC and microSD solids come from the Adafruit STEP assemblies. The XIAO uses the Plus V1.0 board outline, drilled lands and component placements. Its USB-C connector, shield, switches and antenna socket reuse Seeed package geometry. The expansion connector is reconstructed from its package dimensions. The factory drawing supplies the panel outline, glass, active area, posts and flex lengths. The pouch and PH plug use factory dimensions and a connector drawing. The wiring paths, screw choice and folded ribbon shape still need a physical trial. [Component sources and registration](vendor/README.md)
 
@@ -33,9 +41,9 @@ The 0.30 mm reinforced tips enter a 0.15 mm gap in the rigid, closed-latch KiCad
 
 ## First print
 
-1. Print the [front tray](tray.stl), [rear cover](lid.stl) and [carrier blank](carrier_blank.stl) at 100% in millimetres. They are oriented for printing. Inspect the sliced paths at the thin skins and glass ledges. The two raised ends of the rear cover sit on the bed, with a shallow span beneath the tapered middle that may need support.
-2. Print the A4 sheet at actual size and measure its 50 mm bar. Feed the flex tips through the display opening, then lower the unpowered screen onto the four ledges. Check the ledges against the actual backing before applying tape. Place the blank on its two locators. Align the printed artwork with the holes and try both sockets at their installed height. The board top is 6.38 mm from the outer front, and the trial flex centre plane is 7.055 mm. The stiffeners should enter straight and the controller island should lie flat. [Fit sheet](fit_sheet.pdf)
-3. Try the 50 × 34 × 10 mm dummy, battery plug pair, USB plug, card and headphones. For the first closure, use a dummy cell to check skin stiffness and clearance under hand pressure. The four screw positions are sized for a low-head M1.4 × 6 mm trial screw, with a 1.05 mm pilot, 1.6 mm clearance bore and 2.66 × 0.80 mm head recess. Check the actual head and screw grip in the print. The assembled height assumes the head fits the recess.
+1. Print the [front tray](tray.stl), [rear cover](lid.stl) and [carrier blank](carrier_blank.stl) at 100% in millimetres. They are oriented for printing. Inspect the sliced paths at the thin skins, front lip and lid step. The two raised ends of the rear cover sit on the bed, with a shallow span beneath the tapered middle that may need support.
+2. Print the A4 sheet at actual size and measure its 50 mm bar. Lower the unpowered display into the front tray from the rear, glass toward the window. Check the border and touch area before applying a continuous tape ring. Keep the flexes accessible above the back of the panel. Place the blank on its two locators. Align the printed artwork with the holes and try both sockets at their installed height. The board top is 6.38 mm from the outer front, and the trial flex centre plane is 7.055 mm. The stiffeners should enter straight and the controller island should lie flat. [Fit sheet](fit_sheet.pdf)
+3. Try the 50 × 34 × 10 mm dummy, battery plug pair, USB plug, card and headphones. For the first closure, use a dummy cell to check skin stiffness and clearance under hand pressure. The four screw positions are sized for a low-head M1.4 × 6 mm trial screw, with a 1.05 mm pilot, 1.6 mm clearance bore and 2.92 × 1.00 mm head recess. Check the actual head and screw grip in the print. Measure the combined head and washer thickness against the recess.
 4. Before ordering the carrier, check flex reach and latch access on the real hardware, qualify the thin shells on the printer and verify connector polarity. The breadboard adapters remain bench tools. The existing USB-powered SD, DAC and display bring-up steps still apply. [Bench sequence](../README.md#usb-powered-bring-up)
 
 ## Carrier and checks
@@ -44,7 +52,7 @@ This revision uses a **new 0.8 mm four-layer carrier** to route around the DAC a
 
 The STEP, print files and fit sheet use a portrait rear-view datum with the USB edge at the top. The CSV gives XY coordinates from the bottom-left corner in that view. The KiCad layout uses the panel drawing datum with the grip to the right, a quarter-turn from the STEP. The portrait board blank matches this revision's routed outline and locating holes.
 
-The CAD build checks solid intersections, panel posts, battery clearance, port corridors, connector latch sweeps, rear-cover removal at seven offsets and connected watertight print meshes. The copper check reads back the KiCad file and verifies the assigned lands, net connectivity, inner and outer copper spacing and board edges. Native KiCad DRC, the fabricator's 0.8 mm four-layer stack, shell deflection, real connector engagement and powered operation still require verification.
+The CAD build checks solid intersections, panel posts, battery clearance, both plug corridors, the closed card wall, open-back card travel, bonding and washer lands, connector latch sweeps, rear-cover removal at seven offsets and connected watertight print meshes. The copper check reads back the KiCad file and verifies the assigned lands, net connectivity, inner and outer copper spacing and board edges. Native KiCad DRC, the fabricator's 0.8 mm four-layer stack, shell deflection, real connector engagement and powered operation still require verification.
 
 ## Rebuild
 

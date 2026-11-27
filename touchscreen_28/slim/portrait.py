@@ -10,13 +10,19 @@ from geometry import box, peg, wire, substrate, folded_parts, volume_overlap, co
 X0,Y0,WIDTH,LENGTH = C.X0,C.Y0,C.WIDTH,C.LENGTH
 DEPTH = 12.9
 SKIN,ROOF,WALL,SPLIT = .60,.65,1.15,5.25
-GLASS_X, GLASS_Y, GLASS_Z = C.ROOT_X-69.2,39.,.28
+GLASS_X, GLASS_Y, GLASS_Z = C.ROOT_X-69.2,39.,C.PANEL_FACE
 GLASS_TOP = GLASS_Z+4.08
 CELL_X, CELL_Y, CELL_Z = 77.6,39.,.75
-DAC_X,DAC_FAR,DAC_Z = -1.45,70.55,5.52
+DAC_X,DAC_FAR,DAC_Z = -1.45,70.55,5.68
 SCREWS = [(x,y) for x in (32.1,95.) for y in (37.35,90.65)]
 RADIUS = 5.3
-COLORS = {"SD_4682":"#516463","PH_housing":"#e9e4da","DAC_6309":"#386755",
+SD_BULGE = 1.55
+LIP_Z = .40
+LCD_OVERLAP = 1.25  # From the module outline. Minimum overlap on the smaller glass is 0.90.
+PORT_FACE_GAP = .20
+JACK_X,JACK_Z = DAC_X+16.75915,DAC_Z+3.87248
+JACK_FACE_Y = 37.06  # Leading circular face in the registered #6309 STEP.
+COLORS = {"microSD_card":"#242529","SD_4682":"#516463","PH_housing":"#e9e4da","DAC_6309":"#386755",
           "tray":"#465459","lid":"#58676a","panel":"#a4a9a7","pixels":"#1c292f",
                    "battery_plug_space":"#b79685","cell":"#a8b8b5"}
 COLORS.update({f"DAC_lead_{n}":"#a4aab0" for n in range(1,9)})
@@ -41,44 +47,67 @@ def back_profile(offset=0):
             .bezier([(47.3,high),(49.4,low),(53.2,low)],includeCurrent=True)
             .lineTo(67.5,low)
             .bezier([(71.3,low),(73.4,high),(77.2,high)],includeCurrent=True)
-            .lineTo(X0+LENGTH+1,high).lineTo(X0+LENGTH+1,-2).close().extrude(WIDTH+2))
+            .lineTo(X0+LENGTH+1,high).lineTo(X0+LENGTH+1,-2).close().extrude(WIDTH+2+SD_BULGE))
 
+
+def body_blank(inset,z,h):
+    # Local, tangent-sided relief over the latched card. Tray and lid share the profile.
+    base=box(X0+inset,Y0+inset,z,LENGTH-2*inset,WIDTH-2*inset,h,RADIUS-inset)
+    y=Y0+inset
+    extra=(cq.Workplane("XY").workplane(offset=z).moveTo(32,y)
+           .bezier([(35,y),(38,y-SD_BULGE),(41,y-SD_BULGE)],includeCurrent=True)
+           .lineTo(54,y-SD_BULGE)
+           .bezier([(57,y-SD_BULGE),(60,y),(63,y)],includeCurrent=True)
+           .lineTo(63,y+1).lineTo(32,y+1).close().extrude(h))
+    return base.union(extra)
 
 def skin_profile():
-    exterior=box(X0,Y0,0,LENGTH,WIDTH,DEPTH,RADIUS)
+    exterior=body_blank(0,0,DEPTH)
     exterior=exterior.faces(">Z").edges().chamfer(.95)
     return exterior.faces("<Z").edges().chamfer(.45).intersect(back_profile())
 
+def usb_section(width,height,start,end):
+    return (cq.Workplane("YZ",origin=(start,0,0)).center(*HW.usb_axis())
+            .slot2D(width,height).extrude(end-start))
+
+def jack_section(radius,start,end):
+    return (cq.Workplane("XZ",origin=(0,end,0)).center(JACK_X,JACK_Z)
+            .circle(radius).extrude(end-start))
+
+def port_faces():
+    return HW.xiao_parts()["XIAO_USB"].val().BoundingBox().xmin-PORT_FACE_GAP,JACK_FACE_Y-PORT_FACE_GAP
 
 def ports():
-    # All apertures follow the actual connector axes. Sidewall profiles have rounded ends.
-    usb=cq.Workplane("YZ").center(*HW.usb_axis()).slot2D(10.15,4.15).extrude(6).translate((X0-2,0,0))
-    sd=cq.Workplane("XZ").center(C.SD[0]-13.85,C.TOP+2.85).slot2D(13.2,2.25).extrude(6).translate((0,Y0+3,0))
-    jack=cq.Workplane("XZ").center(DAC_X+16.75915,DAC_Z+3.87248).circle(3.45).extrude(6).translate((0,Y0+3,0))
-    return usb,sd,jack
-
+    u,j=port_faces()
+    # An outer shoulder counterbore and a short final throat leave both connectors usable.
+    usb=usb_section(9.70,3.90,X0-1,u-.35).union(usb_section(8.78,3.04,X0-1,u+.6))
+    jack=jack_section(3.40,Y0-1,j-.35).union(jack_section(2.06,Y0-1,j+.6))
+    return {"usb":usb,"audio":jack}
 
 def case_parts():
     exterior=skin_profile()
-    inner=box(X0+WALL,Y0+WALL,SKIN,LENGTH-2*WALL,WIDTH-2*WALL,DEPTH-SKIN-ROOF,RADIUS-WALL)
+    inner=body_blank(WALL,SKIN,DEPTH-SKIN-ROOF)
     body=exterior.cut(inner.intersect(back_profile(ROOF)))
-    tray=body.intersect(box(X0-1,Y0-1,-1,LENGTH+2,WIDTH+2,SPLIT+1))
-    # Clear the glass through the front skin, and open the back above its loaded position.
-    opening=box(GLASS_X-.25,GLASS_Y-.25,-1,69.7,50.5,8,.15)
-    tray=tray.cut(opening)
-    lid=body.intersect(box(X0-1,Y0-1,SPLIT,LENGTH+2,WIDTH+2,DEPTH))
-    # Four narrow ledges tied into the sidewalls support rear perimeter adhesive.
-    # They occupy the outer 1.15 mm of the panel backing; check these lands on the real panel.
-    for x in (7.0,52.0):
-        for y in (GLASS_Y-2.5,GLASS_Y+50-1.15):
-            tray=tray.union(box(x,y,GLASS_TOP+.15,11,3.65,.64))
+    tray=body.intersect(box(X0-1,Y0-SD_BULGE-1,-1,LENGTH+2,WIDTH+SD_BULGE+2,SPLIT+1))
+    # Rear-loaded glass seats on one continuous front-face land.
+    window=box(GLASS_X+LCD_OVERLAP,GLASS_Y+LCD_OVERLAP,-1,
+               69.2-2*LCD_OVERLAP,50-2*LCD_OVERLAP,2,.6)
+    pocket=box(GLASS_X-.20,GLASS_Y-.20,LIP_Z,69.60,50.40,8,.18)
+    tray=tray.cut(window).cut(pocket)
+    lid=body.intersect(box(X0-1,Y0-SD_BULGE-1,SPLIT,LENGTH+2,WIDTH+SD_BULGE+2,DEPTH))
+    # The outer step enters a register in the cover. Both remain single printable solids.
+    lip=body_blank(0,SPLIT-.05,.65).cut(body_blank(.50,SPLIT-.10,.80))
+    groove=body_blank(-.05,SPLIT-.05,.80).cut(body_blank(.65,SPLIT-.10,.90))
+    tray=tray.union(lip)
+    lid=lid.cut(groove)
     # Two edge rails and mounting-hole pins locate the intact headphone board.
+    rail_relief=DAC_Z+.15-(SPLIT-.1)
     tray=tray.union(box(X0+.7,39.7,SPLIT-.25,4.75,29.3,DAC_Z-SPLIT+.25))
     tray=tray.union(peg(DAC_X+2.54,DAC_FAR-29.21,DAC_Z,1.6,.95))
-    lid=lid.cut(box(X0+.55,39.55,SPLIT-.1,5.2,29.65,.48))
+    lid=lid.cut(box(X0+.55,39.55,SPLIT-.1,5.2,29.65,rail_relief))
     # A second ledge supports the opposite edge at the jack end, outside the glass.
     tray=tray.union(box(14.8,Y0+.8,SPLIT-.35,7.6,2.65,DAC_Z-SPLIT+.35))
-    lid=lid.cut(box(14.65,Y0+.65,SPLIT-.1,7.9,2.95,.48))
+    lid=lid.cut(box(14.65,Y0+.65,SPLIT-.1,7.9,2.95,rail_relief))
     for x,y in C.LOCATORS:
         tray=tray.union(peg(x,y,SKIN-.05,2.12,C.PCB_Z-SKIN+.05))
         tray=tray.union(peg(x,y,C.PCB_Z,1.32,C.THICKNESS))
@@ -96,16 +125,18 @@ def case_parts():
         tray=tray.cut(peg(x,y,5.65,1.05,4))
         lid=lid.cut(peg(x,y,SPLIT-.1,3.08,9.0-SPLIT+.1))
         lid=lid.union(peg(x,y,9.00,2.96,DEPTH-9.00-.20))
-        lid=lid.cut(peg(x,y,8.95,1.6,4.1)).cut(peg(x,y,DEPTH-.80,2.66,1.0))
+        lid=lid.cut(peg(x,y,8.95,1.6,4.1)).cut(peg(x,y,DEPTH-1.0,2.92,1.2))
     # Board hold-down ends sit 0.20 mm above each support location.
     for x,y in C.SEATS[:3]:
         lid=lid.union(peg(x,y,C.TOP+.20,1.85,DEPTH-ROOF-C.TOP-.15))
     for x in (DAC_X+2.54,DAC_X+22.86):
         lid=lid.union(peg(x,DAC_FAR-29.21,DAC_Z+1.57+.23,2.0,DEPTH-ROOF-DAC_Z-1.57-.18))
     lid=lid.union(peg(DAC_X+22.86,DAC_FAR-29.21,DAC_Z+.85,1.5,.99))
-    # Clear the SD breakout edge inside the lid, retaining a skin around the card slot.
-    lid=lid.cut(box(C.SD[0]-25.8,Y0+.53,SPLIT-.1,26.2,1.1,C.TOP+2.15-SPLIT+.1))
-    for opening in ports():
+    # Flat internal lands terminate ahead of the connector noses so the lid lifts vertically.
+    u,j=port_faces()
+    lid=lid.cut(usb_section(11.60,5.45,u,u+1))
+    lid=lid.union(jack_section(3.80,Y0+.30,j)).cut(groove)
+    for opening in ports().values():
         lid=lid.cut(opening)
         tray=tray.cut(opening)
     return {"tray":tray.clean(),"lid":lid.intersect(exterior).clean()}
@@ -121,7 +152,7 @@ def modules():
     battery=box(CELL_X,CELL_Y,CELL_Z,34,50,10)
     dac=cq.importers.importStep(str(C.HERE.parents[1]/"revision_04/vendor/6309.step"))
     dac=dac.rotate((0,0,0),(0,0,1),-90).translate((DAC_X,DAC_FAR,DAC_Z))
-    parts={"panel":panel,"pixels":pixels,"cell":battery,"SD_4682":HW.sd_board(),"PH_housing":HW.battery_housing(),"DAC_6309":dac,
+    parts={"panel":panel,"pixels":pixels,"cell":battery,"SD_4682":HW.sd_board(),"microSD_card":HW.installed_card(),"PH_housing":HW.battery_housing(),"DAC_6309":dac,
            "carrier":substrate(),"battery_plug_space":box(26,81.35,5.45,16.5,7.5,6.5,.55)}
     parts["XIAO_Plus"]=cq.Workplane(obj=cq.Compound.makeCompound([w.val() for w in HW.xiao_parts().values()]))
     parts.update(folded_parts())
@@ -177,11 +208,9 @@ def leads():
 
 
 def aperture_probes():
-    # Use realistic rounded plug noses offset inside the aperture, including a path from outside.
-    usb= cq.Workplane("YZ").center(*HW.usb_axis()).slot2D(9.15,3.40).extrude(7).translate((X0-5,0,0))
-    sd=box(C.SD[0]-13.85-5.55,Y0-5,C.TOP+2.85-.53,11.1,8.5,1.06)
-    audio=cq.Workplane("XZ").center(DAC_X+16.75915,DAC_Z+3.87248).circle(3.1).extrude(8).translate((0,Y0+2.5,0))
-    return usb,sd,audio
+    u,j=port_faces()
+    return (usb_section(8.34,2.56,X0-4,u+.20),usb_section(9.15,3.40,X0-4,u-.36),
+            jack_section(1.78,Y0-4,j+.20),jack_section(3.10,Y0-4,j-.36))
 
 
 def portrait(shape):
@@ -195,6 +224,13 @@ def build():
     # intersection with the seated stiffener separately, bounded to the insertion zone.
     for (a,sa),(b,sb) in combinations(parts.items(),2):
         if {a,b}=={"battery_plug_space","PH_housing"}:
+            continue
+        if {a,b}=={"microSD_card","SD_4682"}:
+            # The breakout STEP has rigid spring contacts and a schematic socket interior.
+            common=sa.intersect(sb)
+            cage=parts["SD_4682"].solids().vals()[1].BoundingBox()
+            inside=box(cage.xmin,cage.ymin,cage.zmin,cage.xlen,cage.ylen,cage.zlen)
+            assert sum(v.Volume() for v in common.cut(inside).solids().vals())<.001
             continue
         socket_pair=next((t for t in (C.LCD,C.TOUCH)
                           if {a,b}=={t.ref+"_ribbon",t.ref+"_socket"}),None)
@@ -212,6 +248,7 @@ def build():
     for n,s in parts.items():
         if n!="cell" and not n.startswith("cell_lead_"):
             assert volume_overlap(reserve,s)<.001,("cell reserve",n)
+    assert parts["panel"].val().distance(parts["DAC_6309"].val()) >= .25-1e-6,"display-to-DAC gap"
     posts=box(GLASS_X,GLASS_Y,GLASS_TOP,69.2,50,.80)
     for n,s in parts.items():
         if n not in ("tray","panel"):assert volume_overlap(posts,s)<.001,("rear panel posts",n)
@@ -228,9 +265,31 @@ def build():
     face=HW.xiao_parts()["XIAO_USB"].val().BoundingBox().xmin
     usb_approach=aperture_probes()[0].intersect(box(X0-6,Y0,0,face-X0+6,WIDTH,DEPTH))
     assert volume_overlap(usb_approach,usb)<.001
-    face_y=C.SD[1]-21.885  # Leading metal edge in the Adafruit STEP.
-    approach=aperture_probes()[1].intersect(box(X0,Y0-6,0,LENGTH,face_y-Y0+6,DEPTH))
-    assert volume_overlap(approach,parts["SD_4682"])<.001
+    u,j=port_faces()
+    usb_land=usb_section(9.60,3.82,u-.14,u-.04).cut(usb_section(8.82,3.08,u-.16,u))
+    jack_land=jack_section(2.80,j-.14,j-.04).cut(jack_section(2.09,j-.16,j))
+    for land in (usb_land,jack_land):
+        assert abs(volume_overlap(land,parts["lid"])-land.val().Volume())<.002,"continuous port face land"
+    for x,y in SCREWS:
+        washer=peg(x,y,DEPTH-1.09,2.80,.06).cut(peg(x,y,DEPTH-1.12,1.68,.12))
+        assert abs(volume_overlap(washer,parts["lid"])-washer.val().Volume())<.001,"under-head gasket land"
+        floor=peg(x,y,5.48,.95,.12)
+        assert abs(volume_overlap(floor,parts["tray"])-floor.val().Volume())<.001,"blind screw pilot"
+    # Card ejection/removal happens above the tray after the cover is lifted.
+    card=parts["microSD_card"]
+    c=card.val().BoundingBox()
+    path=box(c.xmin,c.ymin-17,c.zmin,c.xlen,c.ylen+17,c.zlen)
+    for name in ("tray","carrier","DAC_6309"):
+        assert volume_overlap(path,parts[name])<.001,("card removal",name)
+    wall=box(c.xmin,Y0-SD_BULGE+.05,c.zmin,c.xlen,.90,c.zlen)
+    assert abs(volume_overlap(wall,parts["lid"])-wall.val().Volume())<.002,"closed SD wall"
+    # Verify rear insertion and the complete annular bonding land, including corners.
+    for dz in (.1,1,3,6,9):
+        assert volume_overlap(parts["panel"].translate((0,0,dz)),parts["tray"])<.001,"panel insertion"
+    rim=box(GLASS_X+.35,GLASS_Y+.25,LIP_Z-.08,68.5,49.5,.06,.15).cut(
+        box(GLASS_X+LCD_OVERLAP-.03,GLASS_Y+LCD_OVERLAP-.03,LIP_Z-.10,
+            69.2-2*LCD_OVERLAP+.06,50-2*LCD_OVERLAP+.06,.12,.55))
+    assert abs(volume_overlap(rim,parts["tray"])-rim.val().Volume())<.005,"continuous display land"
     for dz in (.3,1.1,2.2,3.5,4.8,6.2,8.0):
         lifted=parts["lid"].translate((0,0,dz))
         for n,s in parts.items():
@@ -257,7 +316,7 @@ def build():
         col=bytes.fromhex(color[1:])
         asm.add(portrait(shape),name=title,color=cq.Color(*(i/255 for i in col)))
     asm.export(str(C.HERE/"assembly.step"))
-    print(f"{WIDTH:g} x {LENGTH:g} x {DEPTH:g} mm. {len(parts)} parts. Shell, clearance and print checks passed. Flex mating requires a physical trial.")
+    print(f"{WIDTH+SD_BULGE:g} x {LENGTH:g} x {DEPTH:g} mm. {len(parts)} parts. Shell, clearance and print checks passed. Flex mating requires a physical trial.")
     return parts
 
 

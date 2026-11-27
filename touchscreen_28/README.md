@@ -1,6 +1,6 @@
 # 2.8-inch player hardware and bench notes
 
-The one-cell portrait enclosure measures **57 × 117 × 12.9 mm**. [Open the 3D viewer](https://tunasafa.github.io/mp3-player-enclosure/touchscreen_28/slim/preview.html) · [CAD and print files](slim/README.md) · [Life-size fit sheet](slim/fit_sheet.pdf)
+The one-cell portrait enclosure measures **58.55 × 117 × 12.9 mm at its widest point**. [Open the 3D viewer](https://tunasafa.github.io/mp3-player-enclosure/touchscreen_28/slim/preview.html) · [CAD and print files](slim/README.md) · [Life-size fit sheet](slim/fit_sheet.pdf)
 
 ## PCB and connections
 
