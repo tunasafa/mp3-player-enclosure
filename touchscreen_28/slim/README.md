@@ -4,7 +4,7 @@
 
 [Interactive model](https://tunasafa.github.io/mp3-player-enclosure/touchscreen_28/slim/preview.html) · [Assembly STEP](assembly.step) · [Life-size comparison and fit sheet](fit_sheet.pdf) · [KiCad carrier](pcb/carrier.kicad_pcb)
 
-[![Front, interior, rear and edge views of the assembled portrait player](overview.png)](https://tunasafa.github.io/mp3-player-enclosure/touchscreen_28/slim/preview.html)
+[![Path-traced studio view and open rear of the Touchscreen 28 player](overview.png)](https://tunasafa.github.io/mp3-player-enclosure/touchscreen_28/slim/preview.html)
 
 | Outside dimensions | Previous model | Portrait model |
 |---|---:|---:|
@@ -33,7 +33,11 @@ The 0.50 mm outer step on the tray registers 0.60 mm into the cover, with 0.15 m
 
 Open **Inside** to see the carrier in place. Select a component to read its source and its assembled width, length and height. **Isolate** hides the surrounding parts. **Exploded** separates the layers. USB-C and Headphones centre on their openings. **Internal card** removes the lid and frames the seated card and breakout. **Measure** gives the distance between two picked mesh surfaces in the assembled position, including when parts are separated on screen. Clearance volumes are available under **Part visibility**.
 
-**Ray-traced lighting** adds one screen-space reflection and short contact-shadow rays to the studio-lit materials. Photographs are registered to the three boards, battery label, metal display back and both flex tails. [Texture sources](textures/README.md)
+**Path tracing** sends camera rays through a bounding-volume hierarchy of the visible assembly triangles. The renderer samples three fixed rectangular studio lights, checks shadow rays against the geometry and follows diffuse and glossy bounces through four path segments. A transmissive cover-glass surface sits in front of the separately lit LCD. Light reflects from surfaces outside the camera frame. The 3D view includes a studio floor beneath the player to show its cast shadow. The floor is excluded from measurements and exports.
+
+The preview responds immediately during orbit, zoom and measurement. When the camera settles, the GPU accumulates up to 128 samples per pixel and displays its progress. Moving or separating components restarts accumulation. Turning **Path tracing** off selects the raster preview. WebGL 2 devices without floating-point render targets use the raster preview. Photographic maps are registered to the boards, battery label, display back and both ribbons. [Texture sources](textures/README.md)
+
+**Screen** frames the LCD straight on. Its 240 × 320 Now Playing interface covers the 43.2 × 57.6 mm active area. Tap the transport controls or seek bar to try three demo tracks. The illustrated sleeve, track data and playback clock run locally in the viewer. Audio playback and the hardware firmware are outside this display preview.
 
 The DAC and microSD solids come from the Adafruit STEP assemblies. The XIAO uses the Plus V1.0 board outline, drilled lands and component placements. Its USB-C connector, shield, switches and antenna socket reuse Seeed package geometry. The expansion connector is reconstructed from its package dimensions. The factory drawing supplies the panel outline, glass, active area, posts and flex lengths. The pouch and PH plug use factory dimensions and a connector drawing. The wiring paths, screw choice and folded ribbon shape still need a physical trial. [Component sources and registration](vendor/README.md)
 
@@ -56,16 +60,17 @@ The CAD build checks solid intersections, panel posts, battery clearance, both p
 
 ## Rebuild
 
-Use Python with CadQuery 2.6.1, trimesh, Shapely 2 and Matplotlib. The offline viewer generator uses three.js 0.166.1. From the repository root run the following commands.
+Use Python with CadQuery 2.6.1, trimesh, Shapely 2 and Matplotlib. The standalone viewer embeds Three.js, three-gpu-pathtracer and three-mesh-bvh, including their licences. Install the pinned JavaScript packages in a temporary build directory. From the repository root run the following commands.
 
 ```sh
 python touchscreen_28/slim/board.py
 python touchscreen_28/slim/portrait.py
 python touchscreen_28/slim/fit_sheet.py
-python touchscreen_28/slim/viewer.py /path/to/node_modules/three
+npm install --prefix /tmp/mytunas-viewer --no-audit --no-fund --save-exact three@0.166.1 three-gpu-pathtracer@0.0.23 three-mesh-bvh@0.8.3 xatlas-web@0.1.0
+python touchscreen_28/slim/viewer.py /tmp/mytunas-viewer/node_modules/three
 node touchscreen_28/slim/verify_viewer.mjs
 ```
 
-Set `CHROME_BIN` to a Chromium executable if it is installed outside the default location. The browser check runs offline.
+Set `CHROME_BIN` to a Chromium executable if it is installed outside the default location. The browser check runs offline. It checks the shadow of an off-camera blocker and the reflection of an off-camera luminous card in a mirror. Set `CHROME_ANGLE=metal` to exercise the native GPU in Chrome on macOS.
 
 The carrier sources reuse the published XIAO, Adafruit and Hirose land geometry recorded in the [component notes](../README.md#pcb-and-connections). The [life-size fit sheet](fit_sheet.pdf) includes the previous enclosure outline for comparison.

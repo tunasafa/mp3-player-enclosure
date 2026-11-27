@@ -119,7 +119,7 @@ def viewer_data():
                 add(name,color,triangles(P.portrait(P.cq.Workplane(obj=solid))),finish)
         else:
             key=group(name)
-            finish={"tray":"pla","lid":"pla","panel":"aluminium","pixels":"glass","cell":"foil","carrier":"pcb",
+            finish={"tray":"pla","lid":"pla","panel":"aluminium","pixels":"display","cell":"foil","carrier":"pcb",
                     "passives":"ceramic","J1_ribbon":"flex","J2_ribbon":"flex","leads":"wire"}.get(name,{"leads":"wire","passives":"ceramic"}.get(key,"polymer"))
             add(key,P.COLORS[name],triangles(P.portrait(shape)),finish)
     for key,_,color,shape in P.surface_details():
@@ -164,10 +164,19 @@ def export(three):
     reference=(C.HERE.parents[1]/"touchscreen_02/viewer.html").read_text()
     data=data.replace("__SHARED_STYLE__",reference.split("<style>",1)[1].split("</style>",1)[0])
     data=data.replace("__LIGHTING__",(C.HERE/"lighting.js").read_text())
+    data=data.replace("__PLAYER__",(C.HERE/"player.js").read_text())
     data=data.replace("__GEOMETRY__",json.dumps(viewer_data(),separators=(",",":")))
-    for key,file in [("THREE","build/three.module.min.js"),("CONTROLS","examples/jsm/controls/OrbitControls.js"),("ROOM","examples/jsm/environments/RoomEnvironment.js"),("UTILS","examples/jsm/utils/BufferGeometryUtils.js")]:
+    for key,file in [("THREE","build/three.module.min.js"),("CONTROLS","examples/jsm/controls/OrbitControls.js"),("UTILS","examples/jsm/utils/BufferGeometryUtils.js")]:
         data=data.replace("__"+key+"__",encode((three/file).read_bytes()))
-    (C.HERE/"preview.html").write_text(data.replace("__LICENSE__",(three/"LICENSE").read_text()))
+    packages = three.parent
+    libraries = [("PATH_TRACER", packages/"three-gpu-pathtracer"),
+                 ("MESH_BVH", packages/"three-mesh-bvh")]
+    licenses = [(three/"LICENSE").read_text()]
+    for key,package in libraries:
+        data=data.replace("__"+key+"__",encode((package/"build/index.module.js").read_bytes()))
+        licenses.append((package/"LICENSE").read_text())
+    data=data.replace("__PASS__",encode((three/"examples/jsm/postprocessing/Pass.js").read_bytes()))
+    (C.HERE/"preview.html").write_text(data.replace("__LICENSE__","\n".join(licenses)))
 
 if __name__=="__main__":
     export(Path(sys.argv[1]))

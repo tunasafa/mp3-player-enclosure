@@ -1,117 +1,175 @@
-// Material parameters and photographic projection share the CAD millimetre datum.
-function componentMaterial(tint,finish,photo,reserve){
+// These standard Three materials and UVs feed both the interactive renderer and the path tracer.
+function componentMaterial(color,finish,reserve){
   const finishes={
-    pla:[.58,.02],pcb:[.47,.10],steel:[.30,.83],aluminium:[.39,.77],
-    gold:[.32,.78],foil:[.34,.53],glass:[.10,.18],flex:[.48,.22],
-    ceramic:[.5,.06],wire:[.59,.01],polymer:[.57,.02]
+    pla:[.43,.03],pcb:[.43,.10],steel:[.25,.85],aluminium:[.36,.77],
+    gold:[.28,.83],foil:[.32,.62],glass:[.15,.02],display:[.17,0],
+    flex:[.40,.20],ceramic:[.48,.08],wire:[.50,.02],polymer:[.50,.02]
   };
   const [roughness,metalness]=finishes[finish];
-  const color=Array.isArray(tint)?new THREE.Color(...tint):new THREE.Color(tint);
-  const Material=finish==="glass"?THREE.MeshPhysicalMaterial:THREE.MeshStandardMaterial;
-  const material=new Material({color,roughness,metalness,flatShading:finish!=="pla",
-    transparent:reserve,opacity:reserve?.28:1,depthWrite:!reserve});
-  if(finish==="glass"){material.clearcoat=1;material.clearcoatRoughness=.08}
-  material.customProgramCacheKey=()=>finish+'-'+Boolean(photo);
-  material.onBeforeCompile=shader=>{
-    shader.vertexShader='varying vec3 partPosition;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\npartPosition=position;');
-    let declarations='varying vec3 partPosition;\n';
-    let surface='';
-    if(photo){
-      Object.assign(shader.uniforms,{faceMap:{value:photo.texture},faceOrigin:{value:photo.origin},
-        faceRight:{value:photo.right},faceDown:{value:photo.down}});
-      declarations+='uniform sampler2D faceMap;uniform vec2 faceOrigin,faceRight,faceDown;\n';
-      surface+=`
-        vec2 delta=partPosition.xy-faceOrigin;
-        vec2 uv=vec2(dot(delta,faceRight),1.0-dot(delta,faceDown));
-        vec3 faceNormal=normalize(cross(dFdx(partPosition),dFdy(partPosition)));
-        if(faceNormal.z>.92 && min(uv.x,uv.y)>=0.0 && max(uv.x,uv.y)<=1.0){
-          diffuseColor.rgb=mix(diffuseColor.rgb,texture2D(faceMap,uv).rgb,PHOTO_STRENGTH);
-        }
-      `.replace('PHOTO_STRENGTH',finish==='steel'?'0.73':'0.95');
-    }
-    if(finish==='pla'){
-      // At small scales fade the layer lines instead of aliasing them.
-      surface+=`
-        float band=partPosition.z*5.0;
-        float contrast=1.0-smoothstep(.12,.65,fwidth(band));
-        diffuseColor.rgb*=1.0+.06*cos(6.28318*band)*contrast;
-      `;
-    }
-    shader.fragmentShader=declarations+shader.fragmentShader.replace('#include <color_fragment>',
-      '#include <color_fragment>\n'+surface);
-  };
+  const optical=finish==='glass'||finish==='display';
+  const material=optical?new THREE.MeshPhysicalMaterial():new THREE.MeshStandardMaterial();
+  material.color.copy(color);material.roughness=roughness;material.metalness=metalness;
+  material.flatShading=finish!=='pla';material.transparent=reserve;
+  material.opacity=reserve?.28:1;material.depthWrite=!reserve;
+  if(optical){material.clearcoat=1;material.clearcoatRoughness=.055;material.ior=1.51}
   return material;
 }
 
-// One screen-space bounce against the rendered CAD depth. Empty space and rays
-// leaving the viewport fall back to the studio environment already in the PBR pass.
-function rayLighting(renderer,scene,camera){
-  const target=new THREE.WebGLRenderTarget(1,1,{
-    type:renderer.extensions.has('EXT_color_buffer_float')?THREE.HalfFloatType:THREE.UnsignedByteType,
-    minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthBuffer:true
-  });
-  target.samples=Math.min(4,renderer.capabilities.maxSamples);
-  target.depthTexture=new THREE.DepthTexture(1,1,THREE.UnsignedIntType);
-  const size=new THREE.Vector2();
-  const uniforms={beauty:{value:target.texture},depthMap:{value:target.depthTexture},tracing:{value:true},
-    invProjection:{value:camera.projectionMatrixInverse},projection:{value:camera.projectionMatrix},
-    keyDirection:{value:new THREE.Vector3()},texel:{value:new THREE.Vector2()}};
-  const pass=new THREE.ShaderMaterial({uniforms,depthTest:false,depthWrite:false,
-    vertexShader:`varying vec2 uvScreen;void main(){uvScreen=uv;gl_Position=vec4(position.xy,0.,1.);}`,
-    fragmentShader:`
-    uniform sampler2D beauty,depthMap;
-    uniform bool tracing;
-    uniform mat4 projection,invProjection;
-    uniform vec3 keyDirection;
-    uniform vec2 texel;
-    varying vec2 uvScreen;
-    vec3 eyePoint(vec2 uv){
-      float z=texture2D(depthMap,uv).r;
-      vec4 p=invProjection*vec4(uv*2.-1.,z*2.-1.,1.);
-      return p.xyz/p.w;
+// One repeat spans eight 0.20 mm print layers. Use a roughness map so the pattern also
+// changes the spread of reflected studio light on the sides of the printed case.
+function plaLayers(){
+  const n=128,bytes=new Uint8Array(n*n*4);
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+    const i=(y*n+x)*4,groove=Math.cos(2*Math.PI*y/16);
+    bytes[i]=bytes[i+1]=bytes[i+2]=Math.round(239+12*groove+3*Math.sin(x*.62+y*.21));bytes[i+3]=255;
+  }
+  const texture=new THREE.DataTexture(bytes,n,n);
+  texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
+  texture.magFilter=THREE.LinearFilter;texture.minFilter=THREE.LinearMipmapLinearFilter;
+  texture.generateMipmaps=true;texture.needsUpdate=true;
+  return texture;
+}
+function printUV(geo){
+  const pos=geo.attributes.position, uv=new Float32Array(pos.count*2);
+  for(let i=0;i<pos.count;i++){
+    uv[2*i]=(pos.getX(i)+pos.getY(i))/1.6;uv[2*i+1]=pos.getZ(i)/1.6;
+  }
+  geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));
+}
+
+const photoMargin=.025;
+function photoWithMargin(source){
+  const image=source.image, canvas=document.createElement('canvas');
+  canvas.width=image.width+Math.ceil(image.width*photoMargin*2/(1-2*photoMargin));
+  canvas.height=image.height+Math.ceil(image.height*photoMargin*2/(1-2*photoMargin));
+  const ctx=canvas.getContext('2d');
+  ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.drawImage(image,canvas.width*photoMargin,canvas.height*photoMargin,canvas.width*(1-2*photoMargin),canvas.height*(1-2*photoMargin));
+  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
+  texture.anisotropy=source.anisotropy;source.dispose();return texture;
+}
+
+function photographicGeometry(original,photo,tint,material){
+  // Separate face vertices so an unphotographed side can sample a neutral white texel.
+  const geo=original.index?original.toNonIndexed():original;
+  const pos=geo.attributes.position, uvs=new Float32Array(pos.count*2), colors=new Float32Array(pos.count*4);
+  const a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3();
+  const neutral=new THREE.Color(1,1,1), delta=new THREE.Vector2();
+  for(let i=0;i<pos.count;i+=3){
+    a.fromBufferAttribute(pos,i);b.fromBufferAttribute(pos,i+1);c.fromBufferAttribute(pos,i+2);
+    const top=b.sub(a).cross(c.sub(a)).normalize().z>.92;
+    for(let j=i;j<i+3;j++){
+      delta.set(pos.getX(j),pos.getY(j)).sub(photo.origin);
+      const u=delta.dot(photo.right),v=1-delta.dot(photo.down);
+      // The neutral margin also covers triangles crossing a photo boundary.
+      uvs[j*2]=top?THREE.MathUtils.clamp(photoMargin+u*(1-2*photoMargin),.002,.998):.006;
+      uvs[j*2+1]=top?THREE.MathUtils.clamp(photoMargin+v*(1-2*photoMargin),.002,.998):.006;
+      (top&&u>=-.001&&u<=1.001&&v>=-.001&&v<=1.001?neutral:tint).toArray(colors,j*4);colors[j*4+3]=1;
     }
-    bool trace(vec3 from,vec3 dir,float limit,out vec2 hit){
-      for(int i=1;i<=16;i++){
-        float t=float(i)/16.;
-        vec3 p=from+dir*(.10+limit*t*t);
-        vec4 clip=projection*vec4(p,1.);
-        vec2 uv=clip.xy/clip.w*.5+.5;
-        if(any(lessThanEqual(uv,vec2(0)))||any(greaterThanEqual(uv,vec2(1))))break;
-        float gap=eyePoint(uv).z-p.z;
-        if(gap>.06 && gap<.24+limit*t*.10){hit=uv;return true;}
+  }
+  geo.setAttribute('uv',new THREE.BufferAttribute(uvs,2));geo.setAttribute('color',new THREE.BufferAttribute(colors,4));
+  geo.computeBoundingBox();material.vertexColors=true;material.color.setScalar(1);material.map=photo.texture;
+  return geo;
+}
+
+function createStudio(renderer,scene,camera,bounds,status,control){
+  const center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3());
+  const scale=size.y;
+  const env=new GradientEquirectTexture(128);
+  env.topColor.setRGB(.42,.50,.62);env.bottomColor.setRGB(.14,.12,.105);env.update();
+  scene.environment=env;
+  // Emitters have physical extents in the same millimetre space as the CAD.
+  // Keep them stationary when orbiting so their reflections travel across the glass.
+  function softbox(offset,width,height,color,intensity,roll){
+    const light=new THREE.RectAreaLight(color,intensity,width*scale,height*scale);
+    light.position.copy(center).addScaledVector(new THREE.Vector3(...offset),scale);
+    light.lookAt(center);light.rotateZ(roll);scene.add(light);
+  }
+  softbox([-.92,1.18,-.92],1.26,.92,0xffeddb,6,.1);
+  softbox([.89,-.12,-.90],.13,1.35,0xe0ebff,2.6,-.34);
+  softbox([.35,.58,1.05],1.15,.72,0xfff2e0,6.0,-.22);
+
+  // The photographic floor sits outside the assembly and cannot be picked or measured.
+  const floor=new THREE.Mesh(new THREE.PlaneGeometry(scale*18,scale*18),
+    new THREE.MeshStandardMaterial({color:0xbfc0b5,roughness:.83}));
+  floor.rotation.x=-Math.PI/2;floor.position.set(center.x,bounds.min.y-.18,center.z);scene.add(floor);
+  // Conventional preview lights are only used while manipulating the model.
+  const previewLights=new THREE.Group();
+  previewLights.add(new THREE.HemisphereLight(0xfff6e6,0x99a5b0,1));
+  for(const [dir,power] of [[[-1,1,-2],1.9],[[-.6,.85,1],2.1],[[1,-1,.6],.65]]){
+    const light=new THREE.DirectionalLight(0xfff8ef,power);light.position.set(...dir);previewLights.add(light);
+  }
+  scene.add(previewLights);
+
+  const supported=renderer.extensions.has('EXT_color_buffer_float');
+  if(!supported){control.checked=false;control.disabled=true}
+  const maxSamples=128;
+  let tracer=null,quad=null,signature='',texturesDirty=false,timer=0,frame=0,revision=0;
+  function renderPreview(){
+    previewLights.visible=true;renderer.setRenderTarget(null);renderer.render(scene,camera);previewLights.visible=false;
+  }
+  function sceneSignature(){
+    const entries=[];
+    scene.traverseVisible(o=>{
+      if(o.isMesh)entries.push(o.id+':'+o.matrixWorld.elements.slice(12,15).join(',')+':'+o.material.opacity);
+    });
+    return entries.join('|');
+  }
+  function begin(version,keepImage){
+    if(version!==revision)return;
+    try{
+      if(!tracer){
+        tracer=new WebGLPathTracer(renderer);tracer.bounces=4;
+        tracer.textureSize.set(768,768);tracer.filterGlossyFactor=.35;
+        tracer.renderToCanvas=false;tracer.renderDelay=0;tracer.stableNoise=true;
+        quad=new FullScreenQuad(new DenoiseMaterial());quad.material.sigma=1.5;quad.material.kSigma=1.4;
       }
-      return false;
+      // The path tracer enumerates individual lights, so switch the preview lamps off individually.
+      for(const l of previewLights.children)l.visible=false;
+      const next=sceneSignature();
+      if(next!==signature){tracer.setScene(scene,camera);signature=next;texturesDirty=false}
+      else {tracer.updateCamera();if(texturesDirty){tracer.updateMaterials();texturesDirty=false}}
+      for(const l of previewLights.children)l.visible=true;
+      const resolution=renderer.getDrawingBufferSize(new THREE.Vector2());
+      tracer.renderScale=Math.min(1,900/resolution.x,720/resolution.y);
+      tracer.tiles.set(2,2);
+      function sample(){
+        if(version!==revision)return;
+        try{
+          tracer.renderSample();
+          const count=Math.floor(tracer.samples);
+          if(count>=(keepImage?4:1)){
+            quad.material.map=tracer.target.texture;
+            quad.material.threshold=count<12?.35:count<48?.22:.13;
+            renderer.setRenderTarget(null);quad.render(renderer);
+          }
+          status.dataset.samples=String(count);
+          status.textContent=count?'Rendering · '+count+' / '+maxSamples+' samples':'Tracing first sample…';
+          if(count<maxSamples)frame=requestAnimationFrame(sample);
+          else status.textContent='Converged · '+maxSamples+' samples';
+        }catch(error){fallback(error)}
+      }
+      sample();
+    }catch(error){fallback(error)}
+  }
+  function fallback(error){
+    for(const l of previewLights.children)l.visible=true;
+    control.checked=false;status.title=String(error);status.textContent='GPU tracing unavailable · preview';
+    console.warn('Path tracer:',error);renderPreview();
+  }
+  return {
+    materialsChanged(){texturesDirty=true},
+    draw(mode,measuring,markers,keepImage=false){
+      clearTimeout(timer);cancelAnimationFrame(frame);const version=++revision;
+      floor.visible=mode==='iso'&&scene.children.some(g=>g.isGroup&&g.visible&&g.children.some(m=>m.userData.partId==='tray'))&&
+        !document.querySelector('#ghost[aria-pressed=true]')&&Number(document.querySelector('#explode').value)===0;
+      scene.updateMatrixWorld(true);if(!keepImage||!control.checked)renderPreview();status.dataset.samples='0';
+      if(!supported){status.textContent='GPU tracing unavailable · preview';return}
+      if(!control.checked){status.textContent='Raster preview';return}
+      if(measuring||markers){status.textContent='Measurement preview';return}
+      if(document.hidden){status.textContent='Paused';return}
+      status.textContent='Preparing path trace…';
+      timer=setTimeout(()=>begin(version,keepImage),keepImage?0:180);
     }
-    void main(){
-      vec4 base=texture2D(beauty,uvScreen);
-      if(tracing && base.a>.98 && texture2D(depthMap,uvScreen).r<1.){
-        vec3 p=eyePoint(uvScreen);
-        vec3 left=p-eyePoint(uvScreen-vec2(texel.x,0.)),right=eyePoint(uvScreen+vec2(texel.x,0.))-p;
-        vec3 down=p-eyePoint(uvScreen-vec2(0.,texel.y)),up=eyePoint(uvScreen+vec2(0.,texel.y))-p;
-        vec3 n=normalize(cross(abs(left.z)<abs(right.z)?left:right,abs(down.z)<abs(up.z)?down:up));
-        vec2 hit;
-        if(dot(n,keyDirection)>.05 && trace(p+n*.11,keyDirection,7.,hit))base.rgb*=.78;
-        vec3 reflection=reflect(vec3(0.,0.,-1.),n);
-        if(trace(p+n*.16,reflection,13.,hit)){
-          float fresnel=.025+.14*pow(1.-clamp(n.z,0.,1.),2.);
-          base.rgb=mix(base.rgb,texture2D(beauty,hit).rgb,fresnel);
-        }
-      }
-      gl_FragColor=base;
-      #include <tonemapping_fragment>
-      #include <colorspace_fragment>
-    }`});
-  const post=new THREE.Scene();
-  post.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),pass));
-  const postCamera=new THREE.Camera();
-  return function draw(enabled){
-    uniforms.tracing.value=enabled;
-    renderer.getDrawingBufferSize(size);
-    if(target.width!==size.x||target.height!==size.y)target.setSize(size.x,size.y);
-    uniforms.texel.value.set(1/size.x,1/size.y);
-    camera.updateMatrixWorld();
-    uniforms.keyDirection.value.set(-.6,.85,1).transformDirection(camera.matrixWorldInverse);
-    renderer.setRenderTarget(target);renderer.render(scene,camera);
-    renderer.setRenderTarget(null);renderer.render(post,postCamera);
   };
 }
