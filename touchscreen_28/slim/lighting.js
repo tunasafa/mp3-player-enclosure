@@ -72,11 +72,51 @@ function photographicGeometry(original,photo,tint,material){
   return geo;
 }
 
+function studioDenoiser(){
+  return new THREE.ShaderMaterial({
+    depthTest:false,depthWrite:false,blending:THREE.NoBlending,premultipliedAlpha:true,
+    uniforms:{radiance:{value:null},spatialSigma:{value:2},rangeSigma:{value:.12}},
+    vertexShader:`
+      varying vec2 vUv;
+      void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}
+    `,
+    fragmentShader:`
+      uniform sampler2D radiance;
+      uniform float spatialSigma,rangeSigma;
+      varying vec2 vUv;
+      // Compare tones in a compressed range so bright floor and metal samples get filtered too.
+      vec3 guide(vec3 rgb){rgb=max(rgb,vec3(0.0));return sqrt(rgb/(1.0+rgb));}
+      void main(){
+        vec2 pixel=1.0/vec2(textureSize(radiance,0));
+        vec4 center=texture2D(radiance,vUv);
+        if(center.a==0.0){gl_FragColor=vec4(0.0);return;}
+        vec3 reference=guide(center.rgb),sum=vec3(0.0);
+        float weights=0.0;
+        for(int y=-3;y<=3;y++)for(int x=-3;x<=3;x++){
+          vec2 offset=vec2(x,y);
+          vec4 neighbor=texture2D(radiance,vUv+offset*pixel);
+          vec3 delta=guide(neighbor.rgb)-reference;
+          float positionCost=dot(offset,offset)/(spatialSigma*spatialSigma);
+          float colorCost=dot(delta,delta)/(rangeSigma*rangeSigma);
+          float weight=neighbor.a*exp(-0.5*(positionCost+colorCost));
+          sum+=neighbor.rgb*weight;weights+=weight;
+        }
+        // Average scene-linear radiance. Keep the path tracer's antialiased silhouette.
+        gl_FragColor=vec4(sum/max(weights,1e-8),center.a);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+        #include <premultiplied_alpha_fragment>
+      }
+    `
+  });
+}
+
 function createStudio(renderer,scene,camera,bounds,status,control){
   const center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3());
   const scale=size.y;
   const env=new GradientEquirectTexture(128);
-  env.topColor.setRGB(.42,.50,.62);env.bottomColor.setRGB(.14,.12,.105);env.update();
+  env.topColor.setRGB(.78,.85,.94);env.bottomColor.setRGB(.36,.37,.39);
+  env.exponent=1.2;env.update();
   scene.environment=env;
   // Emitters have physical extents in the same millimetre space as the CAD.
   // Keep them stationary when orbiting so their reflections travel across the glass.
@@ -87,7 +127,9 @@ function createStudio(renderer,scene,camera,bounds,status,control){
   }
   softbox([-.92,1.18,-.92],1.26,.92,0xffeddb,6,.1);
   softbox([.89,-.12,-.90],.13,1.35,0xe0ebff,2.6,-.34);
-  softbox([.35,.58,1.05],1.15,.72,0xfff2e0,6.0,-.22);
+  softbox([.42,.62,1.16],1.52,.96,0xfff4e8,6.8,-.22);
+  // A broad, off-axis fill reaches the dark front and side without reflecting over the LCD head-on.
+  softbox([-1.10,.22,-.95],1.28,1.40,0xfffaf4,2.5,-.10);
 
   // The photographic floor sits outside the assembly and cannot be picked or measured.
   const floor=new THREE.Mesh(new THREE.PlaneGeometry(scale*18,scale*18),
@@ -95,7 +137,7 @@ function createStudio(renderer,scene,camera,bounds,status,control){
   floor.rotation.x=-Math.PI/2;floor.position.set(center.x,bounds.min.y-.18,center.z);scene.add(floor);
   // Conventional preview lights are only used while manipulating the model.
   const previewLights=new THREE.Group();
-  previewLights.add(new THREE.HemisphereLight(0xfff6e6,0x99a5b0,1));
+  previewLights.add(new THREE.HemisphereLight(0xfff8f0,0xb4bec8,1.35));
   for(const [dir,power] of [[[-1,1,-2],1.9],[[-.6,.85,1],2.1],[[1,-1,.6],.65]]){
     const light=new THREE.DirectionalLight(0xfff8ef,power);light.position.set(...dir);previewLights.add(light);
   }
@@ -103,7 +145,7 @@ function createStudio(renderer,scene,camera,bounds,status,control){
 
   const supported=renderer.extensions.has('EXT_color_buffer_float');
   if(!supported){control.checked=false;control.disabled=true}
-  const maxSamples=128;
+  const maxSamples=256;
   let tracer=null,quad=null,signature='',texturesDirty=false,timer=0,frame=0,revision=0;
   function renderPreview(){
     previewLights.visible=true;renderer.setRenderTarget(null);renderer.render(scene,camera);previewLights.visible=false;
@@ -115,14 +157,14 @@ function createStudio(renderer,scene,camera,bounds,status,control){
     });
     return entries.join('|');
   }
-  function begin(version,keepImage){
+  function begin(version,firstDisplaySample){
     if(version!==revision)return;
     try{
       if(!tracer){
         tracer=new WebGLPathTracer(renderer);tracer.bounces=4;
         tracer.textureSize.set(768,768);tracer.filterGlossyFactor=.35;
         tracer.renderToCanvas=false;tracer.renderDelay=0;tracer.stableNoise=true;
-        quad=new FullScreenQuad(new DenoiseMaterial());quad.material.sigma=1.5;quad.material.kSigma=1.4;
+        quad=new FullScreenQuad(studioDenoiser());
       }
       // The path tracer enumerates individual lights, so switch the preview lamps off individually.
       for(const l of previewLights.children)l.visible=false;
@@ -133,17 +175,23 @@ function createStudio(renderer,scene,camera,bounds,status,control){
       const resolution=renderer.getDrawingBufferSize(new THREE.Vector2());
       tracer.renderScale=Math.min(1,900/resolution.x,720/resolution.y);
       tracer.tiles.set(2,2);
+      let displayedSamples=0;
       function sample(){
         if(version!==revision)return;
         try{
           tracer.renderSample();
           const count=Math.floor(tracer.samples);
-          if(count>=(keepImage?4:1)){
-            quad.material.map=tracer.target.texture;
-            quad.material.threshold=count<12?.35:count<48?.22:.13;
+          // Hold the preview through the noisiest passes. Filter each new full image once.
+          if(count>=firstDisplaySample && count!==displayedSamples){
+            const refinement=Math.min(1,Math.sqrt(count/maxSamples));
+            const uniforms=quad.material.uniforms;
+            uniforms.radiance.value=tracer.target.texture;
+            uniforms.spatialSigma.value=2.5-1.1*refinement;
+            uniforms.rangeSigma.value=.30-.23*refinement;
             renderer.setRenderTarget(null);quad.render(renderer);
+            displayedSamples=count;
           }
-          status.dataset.samples=String(count);
+          status.dataset.samples=String(displayedSamples);
           status.textContent=count?'Rendering · '+count+' / '+maxSamples+' samples':'Tracing first sample…';
           if(count<maxSamples)frame=requestAnimationFrame(sample);
           else status.textContent='Converged · '+maxSamples+' samples';
@@ -169,7 +217,8 @@ function createStudio(renderer,scene,camera,bounds,status,control){
       if(measuring||markers){status.textContent='Measurement preview';return}
       if(document.hidden){status.textContent='Paused';return}
       status.textContent='Preparing path trace…';
-      timer=setTimeout(()=>begin(version,keepImage),keepImage?0:180);
+      // Clock-only updates can retain the previous lit frame longer than a new camera pose.
+      timer=setTimeout(()=>begin(version,keepImage?16:8),keepImage?0:180);
     }
   };
 }
