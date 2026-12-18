@@ -2,6 +2,8 @@
 
 For the new 2.8-inch YT280S030-DCT, start with the [one-cell fit sample and standalone SD test](../touchscreen_28/README.md#usb-powered-bring-up).
 
+For the first screen, touch and headphone prototype, use [first_player](first_player/first_player.ino). Its header comment is the breadboard wiring table. It uses only D0–D10 and plays MP3s from the XIAO's flash, so this pin map differs from the final carrier. [load_music.sh](first_player/load_music.sh) copies the songs over. On 2026-12-17 it booted on the bare XIAO and found three songs in flash. LCD holes 1 and 8 had continuity, confirming ribbon orientation. Screen, touch and audio are not yet tested.
+
 Start with the XIAO connected to the Mac by a USB data cable. Battery, display,
 audio board and microSD breakout stay disconnected during this test.
 
