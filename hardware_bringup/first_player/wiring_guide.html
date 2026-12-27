@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>First player wiring guide</title>
+<meta name="claude:search" content="Beginner wiring guide for a breadboard MP3 player with a XIAO ESP32-S3 Plus, a 2.8-inch touchscreen and a headphone DAC. A breadboard drawing shows one wire at a time with its two ends, and each wire can be ticked off. Also covers soldering header pins, safety checks and what to expect at each power-on. Yellow and white, with a large board diagram.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#161614);--ink:light-dark(#161614,#f3f1ea);--soft:light-dark(#f1efe8,#25241f);--line:light-dark(#d4d0c4,#45423a);--red:light-dark(#c4261d,#ff7a6e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Barlow,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.in{max-width:1160px;margin:auto}
+.y{background:#ffd02e;color:#161614}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 12px}h2{font-size:clamp(26px,3.4vw,34px);line-height:1.1;margin:0 0 14px}h3{font-size:20px;margin:0 0 6px}
+p{margin:0 0 12px;max-width:68ch}li{margin-bottom:8px;max-width:68ch}ol,ul{padding-left:1.3em;margin:0 0 12px}
+nav{display:flex;gap:8px;overflow-x:auto;margin-top:18px}nav a{flex:none;color:inherit;font-weight:600;padding:10px 14px;border:2px solid currentColor;border-radius:4px;text-decoration:none}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:28px}
+.tool{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:860px){.tool{grid-template-columns:minmax(0,1fr)}.card{order:-1}}
+svg{display:block;width:100%;height:auto}
+.card{background:#fff;color:#161614;padding:20px;border-radius:6px}
+.ends{font-size:clamp(23px,3vw,30px);font-weight:700;line-height:1.2;margin:8px 0 10px}.ends span{display:block}.ends small{font-size:15px;font-weight:500;display:block}
+button{font:600 16px Barlow,Arial,sans-serif;min-height:44px;padding:8px 14px;border:2px solid #161614;border-radius:4px;background:#fff;color:#161614;cursor:pointer}
+button[aria-pressed=true],button.go{background:#161614;color:#fff}button:focus-visible,a:focus-visible{outline:3px solid #1b62d8;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+#list{list-style:none;padding:0;margin:14px 0 0;max-height:330px;overflow:auto;border-top:1px solid #d4d0c4}
+#list li{margin:0}#list button{width:100%;border:0;border-bottom:1px solid #d4d0c4;border-radius:0;text-align:left;font-weight:500}#list button[aria-current=true]{background:#ffd02e}
+.stop{color:var(--red);font-weight:700}.soft{background:var(--soft)}
+table{border-collapse:collapse;width:100%}td,th{text-align:left;vertical-align:top;padding:9px 12px 9px 0;border-bottom:1px solid var(--line)}
+</style></head><body>
+<header class="band"><div class="in"><h1>Wiring the first player</h1>
+<p>Every board needs metal pins soldered on first. Then connect the screen, the touch and the sound, one at a time, testing after each one. Keep the DAC off the breadboard until the sound stage.</p>
+<p class="stop">Keep the battery away from the table until all of this works. Unplug USB every time you add or move a wire.</p>
+<nav aria-label="Sections"><a href="#pins">Add the pins</a><a href="#wires">Connect the wires</a><a href="#power">Power on</a><a href="#faults">Fix a problem</a></nav></div></header>
+
+<section class="band soft" id="pins"><div class="in"><h2>Add the pins</h2>
+<div class="cols"><div><h3>What gets pins</h3><table><tr><th>Board</th><th>Pins</th><th>Long side points</th></tr>
+<tr><td>XIAO, both edges</td><td>7 + 7</td><td>Down, underneath the board</td></tr>
+<tr><td>DAC, row from VIN to SPK+</td><td>10</td><td>Down</td></tr>
+<tr><td>DAC, BIAS, AIN1, AIN2, IO</td><td>4</td><td>Down, only to hold the board level</td></tr>
+<tr><td>DAC, RST</td><td>1</td><td><b>Up</b></td></tr>
+<tr><td>18P screen adapter, two rows of 9</td><td>18</td><td><b>Up</b>, on the side with the numbers</td></tr>
+<tr><td>6P touch adapter, two rows of 3</td><td>6</td><td><b>Up</b>, on the side with the numbers</td></tr></table>
+<p style="margin-top:12px">That is 53 joints, using standard 2.54 mm header strips. A phone repair shop or maker space can do it: show them this table.</p></div>
+<div><h3>If you solder it yourself</h3><ol>
+<li>Take a photo of both screen ribbons. Gently release each socket's black bar and slide the ribbon out, so heat cannot reach the screen.</li>
+<li>Snap the strips to length. Push the long pins into the breadboard to hold them straight, then rest the XIAO or DAC on the short ends.</li>
+<li>Set the iron to about 350 °C. Touch the pin and the metal ring together for two seconds, feed in a little solder, then remove the solder and the iron.</li>
+<li>Do one pin at each end first. Check the board is flat, then do the rest.</li>
+<li>A good joint is a small shiny cone. A ball sitting on top, or solder touching the next pin, needs reheating.</li></ol>
+<p>Work with a window open and do not touch the metal part of the iron.</p></div>
+<div><h3>Check with the multimeter</h3><p>Nothing is powered. Choose the setting that beeps.</p><ul>
+<li>Pins next to each other must not beep. Touch every neighbouring pair on each board, with the ribbons out.</li>
+<li>Put the ribbons back exactly as in your photo and close the bars.</li>
+<li>Screen adapter pins 1 and 8 must beep. You saw this before, and it shows the ribbon is the right way round.</li></ul></div></div></div></section>
+
+<section class="band y" id="wires"><div class="in"><h2>Connect the wires</h2>
+<p>The five holes a–e in one numbered row are joined inside the breadboard, and so are f–j. Only the two long lines beside column j are used here. Match the red or blue line by its colour, as its position may differ on your board.</p>
+<p><b>Do not push the two green adapters into the breadboard.</b> Their pins sit in side-by-side pairs, and the breadboard would join each pair. Leave them on the table and slide the wires' socket ends onto their pins.</p>
+<div class="row" id="stages"></div>
+<div class="tool"><figure style="margin:0"><svg id="board" viewBox="0 -18 660 764" role="img" aria-label="Breadboard with the XIAO in rows 1 to 7 and the DAC in rows 14 to 23, showing the selected wire"></svg></figure>
+<div class="card"><div id="count" aria-live="polite"></div><div class="ends" id="ends"></div><p id="kind"></p>
+<div class="row"><button id="back">Back</button><button class="go" id="done">Done, next wire</button><button id="reset">Clear ticks</button></div>
+<p id="place"></p><ul id="list"></ul></div></div></div></section>
+
+<section class="band" id="power"><div class="in"><h2>Power on after each stage</h2>
+<p><b>Before each power-on:</b> with USB unplugged, set the multimeter to beep and touch the red line and the blue line. A steady beep means a short circuit. Do not plug in until you find it. A brief chirp is fine.</p>
+<div class="cols"><div><h3>After the screen</h3><p>Plug the XIAO into the Mac. The screen should fill red, green, then blue, and then show the player. It will look dim because the resistors limit the light. "SOUND: LATER" and "TOUCH: NOT YET" are normal at this point. Press the tiny button marked B on the XIAO to try play and pause: the bar moves even without sound.</p></div>
+<div><h3>Before connecting touch</h3><p>Set the multimeter to the diode symbol, with no wires on the 6P adapter. Put red on pin 1 and black on pin 6, and write down the number. Swap the probes and write it down again. The first is usually about 0.3–0.8, and the second is higher or "1"/"OL". If yours are the other way round, stop: the ribbon may be reversed.</p></div>
+<div><h3>After the touch</h3><p>The top line should say "TOUCH OK". Draw with your finger over the song title: an orange line should follow it. Then try play, next and volume. Next also clears the drawing.</p></div>
+<div><h3>After the sound</h3><p>The top line should say "SOUND OK". Plug headphones into the round jack, but keep them off your ears. Press the tiny button marked B on the XIAO to play or pause. Hold it for one second for the next song. Then try the headphones on.</p></div></div>
+<p class="stop" style="margin-top:20px">Unplug USB straight away if anything gets hot, smells, or the XIAO disappears from the Mac.</p></div></section>
+
+<section class="band soft" id="faults"><div class="in"><h2>Fix a problem</h2><table>
+<tr><th>What you see</th><th>Check first</th></tr>
+<tr><td>Screen completely dark</td><td>Screen pins 9 and 10 on the red line, pins 1 and 8 on the blue line, and all four resistors</td></tr>
+<tr><td>Screen lit but blank or white</td><td>Screen pins 2, 3, 4, 5 and 6. Move the pin 3 wire from j6 to a3. Then check the ribbon's black bar</td></tr>
+<tr><td>Still says SOUND: LATER</td><td>VIN, GND, SCL, SDA and RST. SCL and SDA are easy to swap</td></tr>
+<tr><td>SOUND OK, but silent</td><td>DIN, WSEL and BCK, then press B again and push the headphone plug fully in</td></tr>
+<tr><td>Still says TOUCH: NOT YET</td><td>Touch pins 1, 2, 4, 5 and 6. If they are all right, the touch may need the DAC board's help to talk. Go on to the sound stage and look again</td></tr>
+<tr><td>Line appears away from your finger</td><td>The wiring is fine. This is a small software setting</td></tr></table></div></section>
+<script>
+{
+// [stage, from, to, what it carries, kind]
+const W=[
+[0,'j3','red','XIAO 3V3 power','mm'],[0,'j2','blue','XIAO GND','mm'],
+[0,'L1','blue','Ground','fm'],[0,'L8','blue','Ground','fm'],[0,'L9','red','Screen power','fm'],[0,'L10','red','Screen light power','fm'],
+[0,'L2','a4','Reset, XIAO D3','fm'],[0,'L3','j6','Screen clock, XIAO D8','fm'],[0,'L4','a1','Data/command, XIAO D0','fm'],[0,'L5','a2','Select, XIAO D1','fm'],[0,'L6','j4','Screen data, XIAO D10','fm'],
+[0,'L11','f9','Light 1','fm'],[0,'L12','f10','Light 2','fm'],[0,'L13','f11','Light 3','fm'],[0,'L14','f12','Light 4','fm'],
+[0,'j9','blue','Light 1 to ground','r'],[0,'j10','blue','Light 2 to ground','r'],[0,'j11','blue','Light 3 to ground','r'],[0,'j12','blue','Light 4 to ground','r'],
+[1,'a14','red','DAC VIN','mm'],[1,'a15','blue','DAC GND','mm'],[1,'a16','a6','DAC SCL, XIAO D5','mm'],[1,'a17','a5','DAC SDA, XIAO D4','mm'],
+[1,'a18','j5','DAC DIN, XIAO D9','mm'],[1,'a19','a7','DAC WSEL, XIAO D6','mm'],[1,'a20','j7','DAC BCK, XIAO D7','mm'],[1,'RST','b4','DAC RST, XIAO D3','fm'],
+[2,'T1','blue','Ground','fm'],[2,'T6','red','Touch power','fm'],[2,'T2','c4','Reset, XIAO D3','fm'],[2,'T4','b5','Touch SDA, XIAO D4','fm'],[2,'T5','b6','Touch SCL, XIAO D5','fm']];
+const S=['Screen','Sound','Touch'],order=[0,2,1],P=22,off={a:0,b:1,c:2,d:3,e:4,f:7,g:8,h:9,i:10,j:11},$=i=>document.getElementById(i);
+const place=['Place the XIAO first: pins in columns d and h, rows 1–7, with USB pointing off the row 1 end. D0 must be in d1. Take the DAC and all its wires off the breadboard. If the screen stays white, move the wire on screen pin 3 from j6 to a3, which carries the same signal.','Place the DAC first: the long pin row goes in column c, with VIN in c14 and SPK+ in c23. The four other pins land in column i. Nothing goes in the white speaker socket.','Do the diode check under "Power on" first. Touch pin 3 stays empty.'];
+const kinds={mm:'Use a wire with a metal pin at both ends.',fm:'Use a wire with a socket at one end and a metal pin at the other. The socket goes on the board, the pin in the breadboard.',r:'Use a 47 ohm resistor, not a wire. Either way round works. Measure it first: 45–49 ohms. Do not let the bare legs touch each other.'};
+const X=c=>50+off[c]*P,Y=r=>64+(r-1)*P;
+const xy=(k,o)=>{if(k=='red')return[384,o];if(k=='blue')return[360,o];if(k=='RST')return[X('i'),Y(20)];
+ const n=+k.slice(1);if(k[0]=='L')return[n%2?560:586,322-Math.floor((n-1)/2)*26];if(k[0]=='T')return[n%2?560:586,560-Math.floor((n-1)/2)*26];return[X(k[0]),Y(n)]};
+const nice=k=>k=='red'?'red + line':k=='blue'?'blue − line':k=='RST'?'DAC pin RST':k[0]=='L'?'Screen adapter pin '+k.slice(1):k[0]=='T'?'Touch adapter pin '+k.slice(1):'Breadboard hole '+k;
+const t=(x,y,s,a='middle',f='#161614',z=12,w=500)=>`<text x="${x}" y="${y}" text-anchor="${a}" fill="${f}" font-size="${z}" font-weight="${w}" font-family="Barlow,Arial,sans-serif">${s}</text>`;
+const base=()=>{let s='<rect x="14" y="-14" width="392" height="756" rx="6" fill="#fbfaf5" stroke="#bdb8a8"/><rect x="149" y="50" width="32" height="664" fill="#e6e2d6"/><path d="M348 54V712" stroke="#2362c9" stroke-width="2"/><path d="M396 54V712" stroke="#d42a20" stroke-width="2"/>'+t(360,46,'−','middle','#2362c9',18,700)+t(384,46,'+','middle','#d42a20',18,700);
+ for(const c in off)s+=t(X(c),4,c,'middle','#161614',14,700)+t(X(c),734,c,'middle','#161614',14,700);
+ for(let r=1;r<=30;r++){s+=t(32,Y(r)+4,r,'middle','#6a665a',11);for(const c in off)s+=`<circle cx="${X(c)}" cy="${Y(r)}" r="3.6" fill="#55524a"/>`;s+=`<circle cx="360" cy="${Y(r)}" r="3.6" fill="#55524a"/><circle cx="384" cy="${Y(r)}" r="3.6" fill="#55524a"/>`}
+ s+=`<rect x="${X('d')-11}" y="42" width="${P*6+22}" height="${Y(7)-24}" rx="6" fill="#1d1d1b"/><rect x="156" y="14" width="54" height="52" rx="6" fill="#c9c9c6" stroke="#8b8b88"/>`+t(183,38,'USB')+t(183,140,'XIAO','middle','#fff',15,700);
+ ['D0','D1','D2','D3','D4','D5','D6'].forEach((l,i)=>s+=`<circle cx="${X('d')}" cy="${Y(i+1)}" r="4" fill="#e9c14a"/>`+t(X('d')+9,Y(i+1)+4,l,'start','#fff',11));
+ ['5V','GND','3V3','D10','D9','D8','D7'].forEach((l,i)=>s+=`<circle cx="${X('h')}" cy="${Y(i+1)}" r="4" fill="#e9c14a"/>`+t(X('h')-9,Y(i+1)+4,l,'end','#fff',11));
+ if(stage==1){s+=`<rect x="${X('b')}" y="${Y(13.25)}" width="${P*10}" height="${P*12.5}" rx="8" fill="#1d1d1b"/><rect x="224" y="${Y(23.4)}" width="56" height="62" fill="#3a3a37" stroke="#77756c"/>`+t(252,Y(24.8),'jack','middle','#fff',12)+t(190,Y(22),'DAC','middle','#fff',15,700);
+ ['VIN','GND','SCL','SDA','DIN','WSEL','BCK','MCK','SPK−','SPK+'].forEach((l,i)=>s+=`<circle cx="${X('c')}" cy="${Y(14+i)}" r="4" fill="#e9c14a"/>`+t(X('c')+9,Y(14+i)+4,l,'start','#fff',11));
+ ['BIAS','AIN1','AIN2','IO','RST'].forEach((l,i)=>s+=`<circle cx="${X('i')}" cy="${Y(16+i)}" r="${i==4?6:4}" fill="${i==4?'#fff':'#e9c14a'}"/>`+t(X('i')-10,Y(16+i)+4,l,'end','#fff',11))}
+ const ad=(y,h,l,n,k)=>{s+=`<rect x="500" y="${y}" width="146" height="${h}" rx="4" fill="#0f6b4a"/>`+t(573,y+20,l,'middle','#fff',14,700);for(let i=1;i<=n;i++){const[x,v]=xy(k+i);s+=`<circle cx="${x}" cy="${v}" r="5" fill="#e6e6e0"/>`+t(i%2?x-10:x+10,v+4,i,i%2?'end':'start','#fff',12)}};
+ ad(74,268,'Screen adapter 18P',18,'L');ad(464,116,'Touch adapter 6P',6,'T');return s};
+let stage=0,cur=0,done=new Set;
+try{const d=JSON.parse(localStorage.getItem('first-player-wires')||'{}');done=new Set(d.done||[]);cur=Math.min(W.length-1,d.cur|0);stage=W[cur][0]}catch(e){}
+const save=()=>{try{localStorage.setItem('first-player-wires',JSON.stringify({done:[...done],cur}))}catch(e){}};
+const col=w=>w[4]=='r'?'#2b7fa8':w[2]=='red'?'#d42a20':w[2]=='blue'?'#111':'#7a35b8';
+const ends=(w,i)=>{const o=w[1]=='j3'||w[1]=='j2'||w[4]=='r'?xy(w[1])[1]:Y(i%7+(w[1][0]=='L'?20:w[1][0]=='T'?24:27)-(w[1][0]=='L'?6:0));return[xy(w[1],o),xy(w[2],o)]};
+const path=(w,i)=>{const[[a,b],[c,d]]=ends(w,i);const m=(a+c)/2,q=a==c?a-34:m;return a==c?`M${a} ${b}Q${q} ${(b+d)/2} ${c} ${d}`:`M${a} ${b}C${m} ${b} ${m} ${d} ${c} ${d}`};
+const draw=()=>{stage=W[cur][0];const w=W[cur];let s=base();
+ W.forEach((v,i)=>{if(i!=cur&&(v[0]==stage||done.has(i)&&(stage==1||v[0]==0)))s+=`<path d="${path(v,i)}" fill="none" stroke="${col(v)}" stroke-width="2.5" opacity="${done.has(i)?.38:.13}"/>`});
+ s+=`<path d="${path(w,cur)}" fill="none" stroke="#fff" stroke-width="10"/><path d="${path(w,cur)}" fill="none" stroke="${col(w)}" stroke-width="6" stroke-linecap="round"/>`;
+ for(const[x,y]of ends(w,cur))s+=`<circle cx="${x}" cy="${y}" r="10" fill="none" stroke="#fff" stroke-width="7"/><circle cx="${x}" cy="${y}" r="10" fill="none" stroke="${col(w)}" stroke-width="4"/>`;
+ $('board').innerHTML=s;const ids=W.map((v,i)=>i).filter(i=>W[i][0]==stage);
+ $('count').textContent=`${S[stage]}: connection ${ids.indexOf(cur)+1} of ${ids.length}, ${ids.filter(i=>done.has(i)).length} ticked`;
+ $('ends').innerHTML=`<span>${nice(w[1])}</span><small>to</small><span>${nice(w[2])}</span>`;$('kind').textContent=`${w[3]}. ${kinds[w[4]]}`+(w[2]=='red'||w[2]=='blue'?' Any free hole along that line works.':'');$('place').textContent=place[stage];
+ $('stages').innerHTML=order.map(i=>`<button id="st${i}" data-s="${i}" aria-pressed="${i==stage}">${S[i]}</button>`).join('');
+ $('list').innerHTML=ids.map(i=>`<li><button id="w${i}" data-i="${i}" aria-current="${i==cur}">${done.has(i)?'✓ ':''}${nice(W[i][1]).replace('Breadboard hole ','')} → ${nice(W[i][2]).replace('Breadboard hole ','')}</button></li>`).join('');
+ const last=ids[ids.length-1]==cur;$('done').textContent=last?'Done, now power on':'Done, next wire';save()};
+$('done').onclick=()=>{done.add(cur);const last=cur==W.length-1||W[cur+1][0]!=stage;if(!last)cur++;draw();if(last)$('power').scrollIntoView()};
+$('back').onclick=()=>{if(cur&&W[cur-1][0]==stage)cur--;draw()};
+$('reset').onclick=()=>{done.clear();cur=0;draw()};
+$('stages').onclick=e=>{const b=e.target.closest('button');if(b){cur=W.findIndex(w=>w[0]==b.dataset.s);draw();$('st'+stage).focus()}};
+$('list').onclick=e=>{const b=e.target.closest('button');if(b){const y=$('list').scrollTop;cur=+b.dataset.i;draw();$('list').scrollTop=y;$('w'+cur).focus({preventScroll:true})}};
+draw();
+}
+</script></body></html>

@@ -17,7 +17,9 @@
 //   D10    6  (SPI data)
 //
 // LCD 11, 12, 13, 14: each through its own 47 ohm resistor to GND.
-// Unconnected: LCD 7 and 15-18, touch 3, XIAO D2 and 5V/VUSB.
+// Unconnected: LCD 7 and 15-18, touch 3, XIAO 5V/VUSB.
+// D2 repeats D8, so the LCD 3 (clock) wire can move to D2 if the D8 joint is bad.
+// The DAC and touch are optional: the player runs without them.
 //
 // BOOT button: short press = play/pause, long press = next song (works without touch).
 
@@ -32,6 +34,8 @@
 #include <LittleFS.h>
 #include <SPI.h>
 #include <Wire.h>
+#include <esp_rom_gpio.h>
+#include <soc/gpio_sig_map.h>
 
 #include <algorithm>
 #include <atomic>
@@ -41,7 +45,7 @@
 constexpr uint8_t kLcdDc = D0, kLcdCs = D1, kReset = D3;
 constexpr uint8_t kSda = D4, kScl = D5;
 constexpr uint8_t kI2sWs = D6, kI2sBclk = D7, kI2sData = D9;
-constexpr uint8_t kLcdClk = D8, kLcdData = D10;
+constexpr uint8_t kLcdClk = D8, kLcdData = D10, kLcdClkSpare = D2;
 constexpr uint8_t kBootButton = 0;
 
 // Change these if the touch dot does not appear under your finger.
@@ -192,8 +196,8 @@ bool startTouch() {
   return false;
 }
 
-// Returns true once per new touch, with screen coordinates.
-bool newTouch(int &x, int &y) {
+// Returns true for each reading while a finger is down; isNew marks the first one.
+bool readTouch(int &x, int &y, bool &isNew) {
   static bool down = false;
   uint8_t status = 0, p[4];
   if (!touchAddress || !touchRead(0x814E, &status, 1) || !(status & 0x80)) return false;
@@ -203,9 +207,9 @@ bool newTouch(int &x, int &y) {
   Wire.write(0x4E);
   Wire.write(0);
   Wire.endTransmission();
-  const bool isNew = touched && !down;
+  isNew = touched && !down;
   down = touched;
-  if (!isNew) return false;
+  if (!touched) return false;
   const int rawX = p[0] | p[1] << 8, rawY = p[2] | p[3] << 8;
   x = rawX * kWidth / touchMaxX;
   y = rawY * kHeight / touchMaxY;
@@ -215,7 +219,7 @@ bool newTouch(int &x, int &y) {
   }
   if (kTouchFlipX) x = kWidth - 1 - x;
   if (kTouchFlipY) y = kHeight - 1 - y;
-  Serial.printf("Touch raw %d,%d -> screen %d,%d\n", rawX, rawY, x, y);
+  if (isNew) Serial.printf("Touch raw %d,%d -> screen %d,%d\n", rawX, rawY, x, y);
   return true;
 }
 
@@ -226,7 +230,7 @@ constexpr uint16_t rgb(uint8_t r, uint8_t g, uint8_t b) {
 }
 constexpr uint16_t kBack = rgb(16, 18, 24), kPanel = rgb(44, 48, 60), kText = rgb(240, 240, 240);
 constexpr uint16_t kDim = rgb(150, 155, 170), kAccent = rgb(255, 120, 70);
-constexpr uint16_t kGood = rgb(90, 210, 120), kBad = rgb(255, 80, 80);
+constexpr uint16_t kGood = rgb(90, 210, 120);
 
 struct Button {
   int x, y, w, h;
@@ -302,13 +306,14 @@ void drawProgress() {
 }
 
 void drawStatus() {
+  tft.fillRect(0, 10, kWidth, 14, kBack);
   tft.setFont();
   tft.setTextSize(1);
   tft.setCursor(12, 14);
-  tft.setTextColor(dacOk ? kGood : kBad);
-  tft.print(dacOk ? "DAC OK    " : "DAC NOT FOUND    ");
-  tft.setTextColor(touchAddress ? kGood : kBad);
-  tft.print(touchAddress ? "TOUCH OK" : "TOUCH NOT FOUND");
+  tft.setTextColor(dacOk ? kGood : kDim);
+  tft.print(dacOk ? "SOUND OK    " : "SOUND: LATER    ");
+  tft.setTextColor(touchAddress ? kGood : kDim);
+  tft.print(touchAddress ? "TOUCH OK - draw below" : "TOUCH: NOT YET");
 }
 
 void drawVolume() {
@@ -357,7 +362,11 @@ void setup() {
 
   SPI.begin(kLcdClk, -1, kLcdData, -1);
   tft.init(kWidth, kHeight);
+  pinMode(kLcdClkSpare, OUTPUT);
+  esp_rom_gpio_connect_out_signal(kLcdClkSpare, FSPICLK_OUT_IDX, false, false);
+  tft.init(kWidth, kHeight);  // Again, now that a screen wired to the spare pin can hear it.
   tft.setRotation(2);
+  tft.invertDisplay(false);  // The library assumes a panel with reversed colours; this one is not.
   for (uint16_t colour : {ST77XX_RED, ST77XX_GREEN, ST77XX_BLUE}) {
     tft.fillScreen(colour);
     delay(400);
@@ -370,7 +379,7 @@ void setup() {
   i2s.begin();
   xTaskCreatePinnedToCore(audioTask, "audio", 12288, nullptr, 5, nullptr, 0);
 
-  Wire.begin(kSda, kScl, 100000);
+  Wire.begin(kSda, kScl, 50000);  // Gentle enough for the weak internal pull-ups without the DAC.
   dacOk = startDac();
   startTouch();
 
@@ -384,12 +393,17 @@ void setup() {
 void loop() {
   static int shownSong = 0, shownProgress = 0;
   static bool shownPlaying = false;
-  static uint32_t pressedAt = 0, reportAt = 0;
+  static uint32_t pressedAt = 0, reportAt = 0, touchTryAt = 0;
   static bool longDone = false;
 
   int x, y;
-  if (newTouch(x, y)) {
-    if (kPlay.hit(x, y)) {
+  bool isNew;
+  if (readTouch(x, y, isNew)) {
+    if (y >= 30 && y < 130) {
+      tft.fillCircle(x, y, 3, kAccent);  // Finger drawing; changing song clears it.
+    } else if (!isNew) {
+      // A held finger must not repeat a button.
+    } else if (kPlay.hit(x, y)) {
       if (!playing && !songs.empty() && songRequest == 0) ++songRequest;
       playing = !playing;
     } else if (kPrev.hit(x, y)) {
@@ -399,9 +413,12 @@ void loop() {
     } else if (kQuiet.hit(x, y) || kLoud.hit(x, y)) {
       setVolume(volumeDb + (kLoud.hit(x, y) ? kVolumeStep : -kVolumeStep));
       drawVolume();
-    } else if (y < 130) {
-      tft.fillCircle(x, y, 3, kAccent);  // Shows where the touch landed.
     }
+  }
+
+  if (!touchAddress && millis() - touchTryAt > 2000) {
+    touchTryAt = millis();
+    if (startTouch()) drawStatus();
   }
 
   const bool pressed = digitalRead(kBootButton) == LOW;

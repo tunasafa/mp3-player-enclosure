@@ -2,7 +2,9 @@
 
 For the new 2.8-inch YT280S030-DCT, start with the [one-cell fit sample and standalone SD test](../touchscreen_28/README.md#usb-powered-bring-up).
 
-For the first screen, touch and headphone prototype, use [first_player](first_player/first_player.ino). Its header comment is the breadboard wiring table. It uses only D0–D10 and plays MP3s from the XIAO's flash, so this pin map differs from the final carrier. [load_music.sh](first_player/load_music.sh) copies the songs over. On 2026-12-17 it booted on the bare XIAO and found three songs in flash. LCD holes 1 and 8 had continuity, confirming ribbon orientation. Screen, touch and audio are not yet tested.
+For the first screen, touch and headphone prototype, use [first_player](first_player/first_player.ino). Its header comment is the breadboard wiring table. It uses only D0–D10 and plays MP3s from the XIAO's flash, so this pin map differs from the final carrier. [load_music.sh](first_player/load_music.sh) copies the songs over. On 2026-12-17 it booted on the bare XIAO and found three songs in flash. LCD holes 1 and 8 had continuity, confirming ribbon orientation. On 2026-12-27 the screen showed the player for the first time ([photo](first_player/first_picture.jpg), taken before the reversed colours were corrected). The GT911 touch chip answered at 0x14 and registered touches, then stopped responding; its connection is being checked. Audio is not yet wired.
+
+The LCD clock is sent on both D8 and D2, because the D8 joint on this XIAO loses contact. [wire_check](wire_check/wire_check.ino) tests the screen and touch wires and draws a test picture. [solder_check](solder_check/solder_check.ino) looks for solder bridges on a bare XIAO.
 
 Start with the XIAO connected to the Mac by a USB data cable. Battery, display,
 audio board and microSD breakout stay disconnected during this test.

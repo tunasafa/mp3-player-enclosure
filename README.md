@@ -8,6 +8,22 @@
 
 [![Path-traced Touchscreen 28 with its Now Playing display, alongside the internal assembly](touchscreen_28/slim/overview.png)](https://tunasafa.github.io/mp3-player-enclosure/touchscreen_28/slim/preview.html)
 
+## Progress
+
+**27 December 2026: first picture on the real screen.** A XIAO ESP32-S3 Plus on a breadboard runs the music player on the 2.8-inch YT280S030.
+
+<img src="hardware_bringup/first_player/first_picture.jpg" width="320" alt="The 2.8-inch screen lit up on a desk, showing a song title, playback buttons and volume, wired through two green adapters to a XIAO on a breadboard">
+
+*The colours in this photo are reversed. The software has since been corrected to a dark background with an orange play button.*
+
+| Part | Status |
+|---|---|
+| Screen and player interface | Working on the breadboard |
+| Touch | Worked in a first test, then stopped responding. Connection being checked |
+| Headphone sound | Not wired yet |
+
+[Breadboard firmware](hardware_bringup/first_player/first_player.ino) · [Bring-up notes](hardware_bringup/README.md)
+
 ## Build the PLA fit prototype
 
 Print the [front tray](touchscreen_28/slim/tray.stl), [rear cover](touchscreen_28/slim/lid.stl) and [carrier blank](touchscreen_28/slim/carrier_blank.stl) at 100%. Start with the unpowered 2.8-inch YT280S030-DCT, its two flex tails and a dummy sized to the factory battery dimensions of 50 × 34 × 10 mm. Latch the microSD before closing the case. The card is serviced through the removable back. Check the continuous glass bonding land, lid register and the uncovered USB-C and headphone openings. Physical fit and powered testing are pending.
