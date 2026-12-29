@@ -1,0 +1,142 @@
+(footprint "J3"
+	(version 20241229)
+	(generator "pcbnew")
+	(generator_version "9.0")
+	(layer "F.Cu")
+	(property "Reference" "J3"
+		(at 0 0 0)
+		(layer "F.Fab")
+		(uuid "437417cc-eda4-4574-8b6c-425cc223f243")
+		(effects
+			(font
+				(size 0.6 0.6)
+				(thickness 0.1)
+			)
+		)
+	)
+	(property "Value" "Adafruit 6309 DAC wires"
+		(at 0 0 0)
+		(layer "F.Fab")
+		(uuid "6b2fceb2-2b05-45c8-8d0e-98a392486a04")
+		(effects
+			(font
+				(size 0.6 0.6)
+				(thickness 0.1)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "1112b8bf-2535-4883-94b2-b24e749c3788")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Description" "Eight wires to the headphone DAC"
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "c101c682-a18e-4a4d-9d52-ffbf01b75758")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "MPN" "Adafruit 6309"
+		(at 0 0 0)
+		(layer "F.SilkS")
+		(hide yes)
+		(uuid "03e02639-02a7-44aa-a66b-858b8935a79e")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "LCSC" ""
+		(at 0 0 0)
+		(layer "F.SilkS")
+		(hide yes)
+		(uuid "2087494e-e74b-4df3-84ea-c7c1cbd02218")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.15)
+			)
+		)
+	)
+	(attr through_hole exclude_from_pos_files)
+	(pad "1" thru_hole circle
+		(at 0 0)
+		(size 1.5 1.5)
+		(drill 0.8)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "189f2b0f-c444-46d4-86d1-9b61f373b194")
+	)
+	(pad "2" thru_hole circle
+		(at 0 2)
+		(size 1.5 1.5)
+		(drill 0.8)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "7e13e2b8-e3f4-452a-afae-f2f5ee0c2d41")
+	)
+	(pad "3" thru_hole circle
+		(at 0 4)
+		(size 1.5 1.5)
+		(drill 0.8)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "d75503fa-8cf3-4d17-8b03-44208e0f3812")
+	)
+	(pad "4" thru_hole circle
+		(at 0 6)
+		(size 1.5 1.5)
+		(drill 0.8)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "5ca5f02d-e0d2-46dc-b8fe-e003868597c6")
+	)
+	(pad "5" thru_hole circle
+		(at 0 8)
+		(size 1.5 1.5)
+		(drill 0.8)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "47086d43-b67c-4533-8471-dd72a4b12180")
+	)
+	(pad "6" thru_hole circle
+		(at 0 10)
+		(size 1.5 1.5)
+		(drill 0.8)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "e6d38557-2edb-4395-9561-1fe14a3d3d82")
+	)
+	(pad "7" thru_hole circle
+		(at 0 12)
+		(size 1.5 1.5)
+		(drill 0.8)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "b221ac0f-7b4c-49dc-b13a-8d2ec758fd0a")
+	)
+	(pad "8" thru_hole circle
+		(at 0 14)
+		(size 1.5 1.5)
+		(drill 0.8)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "e2b022d4-0a2c-4c22-81b9-80197d6601ea")
+	)
+	(embedded_fonts no)
+)

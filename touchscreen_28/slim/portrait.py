@@ -22,17 +22,17 @@ LCD_OVERLAP = 1.25  # From the module outline. Minimum overlap on the smaller gl
 PORT_FACE_GAP = .20
 JACK_X,JACK_Z = DAC_X+16.75915,DAC_Z+3.87248
 JACK_FACE_Y = 37.06  # Leading circular face in the registered #6309 STEP.
-COLORS = {"microSD_card":"#242529","SD_4682":"#516463","PH_housing":"#e9e4da","DAC_6309":"#386755",
+COLORS = {"microSD_card":"#242529","SD_4682":"#516463","PH_housing":"#e9e4da","J4_header":"#e4ddc9","DAC_6309":"#386755",
           "tray":"#465459","lid":"#58676a","panel":"#a4a9a7","pixels":"#1c292f",
-                   "battery_plug_space":"#b79685","cell":"#a8b8b5"}
+          "cell":"#a8b8b5"}
 COLORS.update({f"DAC_lead_{n}":"#a4aab0" for n in range(1,9)})
-for group in ("cell_lead","pigtail"):
-    COLORS[group+"_1"] = "#c6433c"
-    COLORS[group+"_2"] = "#343638"
+COLORS.update({"cell_lead_1":"#c6433c","cell_lead_2":"#343638"})
+COLORS.update({f"button_{i}":"#d9dcd6" for i in (1,2,3)})
 COLORS.update({"SD_shim_1":"#aaa8a1","SD_shim_2":"#aaa8a1"})
 COLORS.update({"carrier":"#31785e","J1_socket":"#63585a","J2_socket":"#63585a",
                "J1_ribbon":"#db9b40","J2_ribbon":"#eeae60","touch_controller_reserve":"#383b37"})
-COLORS.update({row[0]:"#756655" for row in C.PASSIVES})
+PART_COLORS = {"R":"#2b2d2f","C":"#8a6a4f","S":"#8f9496"}
+COLORS.update({row[0]:PART_COLORS.get(row[0][0],"#303335") for row in C.copper()["parts"]})
 
 
 COLORS.update({"XIAO_Plus":"#33393b","XIAO_PCB":"#233839","XIAO_lands":"#bda16b","XIAO_USB":"#b4bbbd",
@@ -136,6 +136,9 @@ def case_parts():
     u,j=port_faces()
     lid=lid.cut(usb_section(11.60,5.45,u,u+1))
     lid=lid.union(jack_section(3.80,Y0+.30,j)).cut(groove)
+    # Three captive caps slide in from inside the cover and rest against its side wall.
+    for x in C.BUTTON_X.values():
+        lid=lid.cut(box(x-3.1,Y0+WIDTH-WALL-.5,6.42,6.2,WALL+1,1.96).edges("|Y").fillet(.7))
     for opening in ports().values():
         lid=lid.cut(opening)
         tray=tray.cut(opening)
@@ -153,13 +156,14 @@ def modules():
     dac=cq.importers.importStep(str(C.HERE.parents[1]/"revision_04/vendor/6309.step"))
     dac=dac.rotate((0,0,0),(0,0,1),-90).translate((DAC_X,DAC_FAR,DAC_Z))
     parts={"panel":panel,"pixels":pixels,"cell":battery,"SD_4682":HW.sd_board(),"microSD_card":HW.installed_card(),"PH_housing":HW.battery_housing(),"DAC_6309":dac,
-           "carrier":substrate(),"battery_plug_space":box(26,81.35,5.45,16.5,7.5,6.5,.55)}
+           "J4_header":HW.battery_header(),"carrier":substrate()}
     parts["XIAO_Plus"]=cq.Workplane(obj=cq.Compound.makeCompound([w.val() for w in HW.xiao_parts().values()]))
     parts.update(folded_parts())
     for t in (C.LCD,C.TOUCH):
         parts[t.ref+"_socket"]=HW.socket(t)
-    for ref,_,x,y,*_ in C.PASSIVES:
-        parts[ref]=HW.passive(ref,x,y)
+    parts.update(HW.small_parts())
+    for i,x in enumerate(C.BUTTON_X.values()):
+        parts[f"button_{i+1}"]=HW.button_cap(x)
     for i,x in enumerate((C.SD[0]-4.1,C.SD[0]-20.5)):
         parts[f"SD_shim_{i+1}"]=box(x,C.SD[1]-20.1,C.TOP,2.,1.6,.3)
     return parts
@@ -193,17 +197,15 @@ def leads():
         if i==6:
             path[3:4]=[(lane,39.65,h),(24.1,39.65,h)]
         parts[f"DAC_lead_{i+1}"]=wire(path,.50)
-    for i,(tx,ty) in enumerate(C.BATTERY_PADS):
+    for i in range(2):
+        # Across the lower edge, above the buttons, then straight into the back of the plug.
         x=79.0+1.6*i
-        h=8.1+1.25*i
+        h=9.0+.85*i
         y=90.15+.84*i
-        pin_y=83.975+2*i
-        parts[f"cell_lead_{i+1}"]=wire([(x,89,h),(x,y,h),(75.9-i*.9,y,h),(75.9-i*.9,88.0+.6*i,h),(45.5-i*1.1,88.0+.6*i,h),
-            (45.5-i*1.1,pin_y,h),(43.5,pin_y,8.45),(42.5,pin_y,8.45)],.7)
-        path=[(26,pin_y,h),(tx,pin_y,h),(tx,ty,h),(tx,ty,C.TOP)]
-        if i==0:
-            path=[(26,pin_y,h),(21.35,pin_y,h),(21.35,ty,h),(tx,ty,h),(tx,ty,C.TOP)]
-        parts[f"pigtail_{i+1}"]=wire(path,.7)
+        lane=87.4+.85*i
+        pin_y=C.BATTERY_JACK[1]-1+2*i
+        parts[f"cell_lead_{i+1}"]=wire([(x,89,h),(x,y,h),(75.9-i*.9,y,h),(75.9-i*.9,lane,h),(44-i*1.4,lane,h),
+            (44-i*1.4,pin_y,h),(39.5-i*.6,pin_y,HW.PIN_Z),(HW.JACK_X+1.2,pin_y,HW.PIN_Z)],.7)
     return parts
 
 
@@ -219,12 +221,16 @@ def portrait(shape):
 
 
 def build():
-    parts=case_parts() | modules() | leads()
+    everything=case_parts() | modules() | leads()
+    # The factory-fitted parts sit still together, so test them as one body against the rest.
+    # KiCad's courtyard check already covers their spacing from each other.
+    small=[n for n,_ in HW.small_parts()]
+    switches={n:everything[n] for n in C.BUTTON_X}
+    parts={n:s for n,s in everything.items() if n not in small}
+    parts["fitted_parts"]=cq.Workplane(obj=cq.Compound.makeCompound([v for n in small for v in everything[n].solids().vals()]))
     # Closed-latch library models simplify the compliant contacts. Report their
     # intersection with the seated stiffener separately, bounded to the insertion zone.
     for (a,sa),(b,sb) in combinations(parts.items(),2):
-        if {a,b}=={"battery_plug_space","PH_housing"}:
-            continue
         if {a,b}=={"microSD_card","SD_4682"}:
             # The breakout STEP has rigid spring contacts and a schematic socket interior.
             common=sa.intersect(sb)
@@ -259,6 +265,18 @@ def build():
     for trial in aperture_probes():
         for n in ("tray","lid","carrier"):
             assert volume_overlap(trial,parts[n])<.001,("plug passage",n)
+    # The battery plug slides straight out of J4 with everything else in place.
+    plug=parts["PH_housing"].val().BoundingBox()
+    path=box(plug.xmin,plug.ymin,plug.zmin,plug.xlen+6.6,plug.ylen,plug.zlen)
+    for n,s in parts.items():
+        if n not in ("PH_housing","J4_header","lid","cell_lead_1","cell_lead_2"):
+            assert volume_overlap(path,s)<.001,("battery plug removal",n)
+    # Each cap travels far enough to click its switch, and cannot fall out of the cover.
+    for i,ref in enumerate(C.BUTTON_X):
+        cap=parts[f"button_{i+1}"]
+        assert volume_overlap(cap.translate((0,-.30,0)),parts["lid"])<.001,("cap travel",ref)
+        assert volume_overlap(cap.translate((0,-.06,0)),switches[ref])<.001<volume_overlap(cap.translate((0,-.25,0)),switches[ref]),("cap reach",ref)
+        assert volume_overlap(cap.translate((0,.30,0)),parts["lid"])>.5,("cap retention",ref)
     # Check insertion up to the receptacle faces. The USB tongue, SD spring
     # contacts and actual plug overmould require a physical mating test.
     usb=parts["XIAO_Plus"]
@@ -292,12 +310,15 @@ def build():
     assert abs(volume_overlap(rim,parts["tray"])-rim.val().Volume())<.005,"continuous display land"
     for dz in (.3,1.1,2.2,3.5,4.8,6.2,8.0):
         lifted=parts["lid"].translate((0,0,dz))
+        caps=[parts[f"button_{i}"].translate((0,0,dz)) for i in (1,2,3)]
         for n,s in parts.items():
-            if n!="lid":assert volume_overlap(lifted,s)<.001,("lid lift",dz,n)
+            if n!="lid" and not n.startswith("button_"):
+                assert volume_overlap(lifted,s)<.001,("lid lift",dz,n)
+                assert all(volume_overlap(cap,s)<.001 for cap in caps),("cap lift",dz,n)
     # A model may be collision-free even with components outside the shell.
     outer=skin_profile()
     for n,s in parts.items():
-        if n not in ("tray","lid"):
+        if n not in ("tray","lid") and not n.startswith("button_"):
             assert sum(v.Volume() for v in s.cut(outer).solids().vals())<.001,("outside enclosure",n)
     for n in ("tray","lid","carrier"):
         p=portrait(parts[n])
@@ -308,16 +329,23 @@ def build():
         cq.exporters.export(p,str(dest),tolerance=.025,angularTolerance=.1)
         mesh=trimesh.load_mesh(dest)
         assert mesh.is_volume and mesh.is_watertight and connected_surface(mesh) and abs(mesh.bounds[0,2])<.001,n
+    # Three identical caps, printed flange down.
+    caps=[HW.button_cap(0).rotate((0,0,0),(1,0,0),90).translate((9*i,0,0)) for i in range(3)]
+    caps=cq.Workplane(obj=cq.Compound.makeCompound([w.val() for w in caps]))
+    caps=caps.translate((0,0,-caps.val().BoundingBox().zmin))
+    cq.exporters.export(caps,str(C.HERE/"buttons.stl"),tolerance=.02,angularTolerance=.1)
+    mesh=trimesh.load_mesh(C.HERE/"buttons.stl")
+    assert mesh.is_watertight and mesh.is_volume and len(mesh.split())==3,"button caps"
     asm=cq.Assembly(name="Portrait_28")
-    for n,s in parts.items():
+    for n,s in everything.items():
         col=bytes.fromhex(COLORS[n][1:])
         asm.add(portrait(s),name=n,color=cq.Color(*(i/255 for i in col)))
     for _,title,color,shape in surface_details():
         col=bytes.fromhex(color[1:])
         asm.add(portrait(shape),name=title,color=cq.Color(*(i/255 for i in col)))
     asm.export(str(C.HERE/"assembly.step"))
-    print(f"{WIDTH+SD_BULGE:g} x {LENGTH:g} x {DEPTH:g} mm. {len(parts)} parts. Shell, clearance and print checks passed. Flex mating requires a physical trial.")
-    return parts
+    print(f"{WIDTH+SD_BULGE:g} x {LENGTH:g} x {DEPTH:g} mm. {len(everything)} parts. Shell, clearance and print checks passed. Flex mating requires a physical trial.")
+    return everything
 
 
 if __name__=="__main__":

@@ -4,24 +4,23 @@ The one-cell portrait enclosure measures **58.55 × 117 × 12.9 mm at its widest
 
 ## PCB and connections
 
-[KiCad layout](slim/pcb/carrier.kicad_pcb) · [Electrical contacts, destinations and XY positions](slim/pcb/connections.csv) · [1:1 artwork](slim/fit_sheet.pdf)
+**[Order, solder and test the carrier board](slim/pcb/README.md)** · [Schematic](slim/pcb/carrier.kicad_sch) · [KiCad board](slim/pcb/carrier.kicad_pcb) · [Every pad and its destination](slim/pcb/connections.csv)
 
 | Ref | Implementation |
 |---|---|
-| U1 | Seeed XIAO ESP32-S3 **Plus**, surface mounted. Main rails, underside GPIOs, BAT+ and ground follow Seeed's Plus symbol and reference base. USB VBUS stays on the XIAO. The battery feeds the XIAO battery input. The carrier distributes regulated 3V3. |
-| J1 | Candidate Hirose FH12-18S-0.5SH(55), 18P bottom contact. LCD 1/8 GND, 2 reset, 3 SPI clock, 4 D/C, 5 select, 6 MOSI, 7 unused SDO, 9 VDD, 10 LED anode, 11–14 separate current-limited cathodes, 15–18 NC. **LCD flex 1 (GND) meets J1 land 18. LCD flex 18 (NC) meets J1 land 1.** |
-| J2 | Candidate Hirose FH12-6S-0.5SH(55), 6P bottom contact. In socket land order 1–6 the nets are 3V3, I²C SCL, I²C SDA, touch INT, touch RST and GND. J1 and J2 accept 0.30 mm nominal cable. The photographed loose bench sockets have unidentified footprints. |
-| U2 | Adafruit #4682 SPI microSD breakout, component side up. The 2.54 mm row matches the Adafruit board. The six used pads are 3V3, GND, CLK, MISO, MOSI and SD CS. CLK and MOSI are shared with the LCD and the chip selects are independent. |
-| J3 | Eight soldered leads connect to the DAC. Pin order is VIN (3V3), GND, SCL, SDA, DIN, WSEL, BCK, RST. The reset wire goes to DAC JP1.5 on the opposite row. The other seven go to DAC JP3.1–7. Original 3.5 mm jack remains the headphone output. Configure the DAC PLL from BCLK. |
-| J4 | Two insulated pigtail wires in marked through holes, pad 1 BAT+, pad 2 GND. Preserve the battery's keyed plug. The factory manual identifies the battery plug as PH2.0-2P. Confirm the mating pigtail body, pin order and polarity on the physical sample. One pack only. |
-| R1–R6 | 0805. R1–R4 are four independent 47 Ω backlight resistors for initial fixed brightness. Measure each branch and total draw in the bench test. R5 is a 10 kΩ LCD CS pull-up. R6 is a 10 kΩ DAC reset pull-down. |
-| C1–C3 | 0805 ceramic bypass capacitors. C1 and C3 are 100 nF at the display and touch interfaces. C2 is 4.7 µF on 3V3. Use the DAC board's existing I²C pulls in the assembled player. |
+| U1 | Seeed XIAO ESP32-S3 **Plus**, soldered flat by its edge pads. Its two battery pads are reached through plated holes from the back of the carrier. All 20 GPIOs are assigned in [pins.h](slim/pcb/pins.h). |
+| J1 | Hirose FH12-18S-0.5SH(55), 18P bottom contact. **LCD flex 1 (GND) meets J1 land 18. LCD flex 18 (NC) meets J1 land 1.** |
+| J2 | Hirose FH12-6S-0.5SH(55), 6P bottom contact. In socket land order 1–6 the nets are 3V3P, I²C SCL, I²C SDA, touch INT, reset and GND. J1 and J2 accept 0.30 mm nominal cable. |
+| U2 | Adafruit #4682 microSD breakout, component side up, on its own 1-bit SDMMC bus. The breakout holds CS/D3 high. |
+| J3 | Eight wires to the DAC: VIN, GND, SCL, SDA, DIN, WS, BCK, RST. RST goes to DAC JP1.5 on the opposite row. The other seven go to DAC JP3.1–7. Configure the DAC PLL from BCLK. |
+| J4 | JST S2B-PH-SM4-TB. Takes the battery's own PH 2.0 plug. Confirm polarity on the real battery before the first connection. One protected 1S pack only. |
+| Q1, U3, U4, U5 | Reverse-battery protection, a 333 mA charger, and switched power for the 3.3 V parts and the DAC. |
+| Q2, R8–R11 | Backlight dimming, with 22 Ω in each of the four LED branches. |
+| SW1–SW3 | Volume up, volume down, and play. All three share GPIO3. |
 
-Firmware GPIO assignments are preserved from the integrated connection table, including D18/GPIO12 for SD select. The standalone SD test temporarily uses D1. The Plus antenna/U.FL lead, if wireless operation is wanted, still needs a measured antenna placement. The player uses the XIAO charger and a compatible protected 1S pack. An external power switch has no selected part or cutout in this fit sample.
+The panel allows 15 mA per backlight branch. Measure the real current on the first board and limit the brightness in firmware if needed. Volume buttons and power switching need firmware support. The breadboard sketch uses a different pin map.
 
-The portrait board has four copper layers at 0.8 mm nominal thickness, with 0.20 mm signal tracks and 0.30 mm supply/ground tracks. The board file embeds its footprints. The audit reads the exported KiCad copper back and checks each pad assignment, the connected copper on every assigned net, different-net separation, the outline and the locator holes. Run native KiCad DRC and review the fabrication rules, continuity from each socket to its destination, battery polarity and bench electrical results before ordering. With USB and the battery disconnected, meter-check J1 lands 18 and 11 and J2 land 6 to GND. J1 lands 9 and 10 and J2 land 1 should reach the regulated 3V3 rail. These checks refer to the carrier socket numbers. The physical fit trial can proceed now.
-
-**Source geometry.** Seeed's published SMD footprint supplies the Plus lands. Its reference base and symbol identify BAT and the extra GPIOs. Adafruit's Eagle board supplies SD pad pitch, numbering and extraction axis. The microSD uses Adafruit’s unscaled #4682 STEP. The DAC uses the project's unscaled manufacturer STEP and its board file for the wire endpoints. [Seeed Plus footprint](https://github.com/Seeed-Studio/OPL_Kicad_Library/blob/master/Seeed%20Studio%20XIAO%20Series%20Library/XIAO-ESP32-S3-Plus-SMD.kicad_mod) · [Seeed reference base and pinouts](https://wiki.seeedstudio.com/xiao_esp32s3_getting_started/) · [Adafruit SD PCB](https://github.com/adafruit/Adafruit-MicroSD-SPI-or-SDIO-card-breakout-PCB) · [DAC CAD attribution](../revision_04/vendor/README.md)
+**Source geometry.** Seeed's published SMD footprint supplies the Plus lands. Adafruit's Eagle board supplies SD pad pitch, numbering and extraction axis. All other footprints come from the KiCad 9 library. The microSD uses Adafruit’s unscaled #4682 STEP. The DAC uses the project's unscaled manufacturer STEP and its board file for the wire endpoints. [Seeed Plus footprint](https://github.com/Seeed-Studio/OPL_Kicad_Library/blob/master/Seeed%20Studio%20XIAO%20Series%20Library/XIAO-ESP32-S3-Plus-SMD.kicad_mod) · [Seeed reference base and pinouts](https://wiki.seeedstudio.com/xiao_esp32s3_getting_started/) · [Adafruit SD PCB](https://github.com/adafruit/Adafruit-MicroSD-SPI-or-SDIO-card-breakout-PCB) · [DAC CAD attribution](../revision_04/vendor/README.md)
 
 Hirose specifies horizontal entry, 0.5 mm pitch, 2 mm height and 0.30 mm nominal flex thickness. The land placement follows the FH12 family pattern, with the mouths facing case +X. [18-position socket](https://www.hirose.com/en/product/p/CL0586-0530-1-55) · [6-position socket](https://www.hirose.com/en/product/p/CL0586-0582-5-55) · [KiCad FFC land pattern](https://kicad.github.io/footprints/Connector_FFC-FPC.html)
 
@@ -46,7 +45,7 @@ The project recorded a successful XIAO Plus USB upload, blink and serial test. T
 | SO / D0 | D9 |
 | CS / D3 | D1 for **this standalone test only** |
 
-Open [sd_only.ino](../hardware_bringup/sd_only/sd_only.ino) with the XIAO ESP32S3 Plus board selected and USB CDC enabled. Upload over USB and open the 115200 serial monitor. Look for your filename followed by `SD directory test complete.` The sketch only lists the root directory. Before adding the screen, move SD CS to its planned separate select (D18 in the integrated wiring table) and update firmware, since the LCD uses D1. [Adafruit SD pinout](https://learn.adafruit.com/adafruit-microsd-spi-sdio/pinouts)
+Open [sd_only.ino](../hardware_bringup/sd_only/sd_only.ino) with the XIAO ESP32S3 Plus board selected and USB CDC enabled. Upload over USB and open the 115200 serial monitor. Look for your filename followed by `SD directory test complete.` The sketch only lists the root directory. Before adding the screen, give SD CS its own pin and update the firmware, since the LCD uses D1. On the carrier the card has a separate SDMMC bus and needs no CS pin. [Adafruit SD pinout](https://learn.adafruit.com/adafruit-microsd-spi-sdio/pinouts)
 
 **Then test headphone audio alone** from the XIAO over USB. Use the DAC board's 3.3 V headphone wiring, I²C setup and I²S clocks/data. Start with a quiet known tone. Once SD and audio pass alone, play a short known file from SD to the DAC with the screen disconnected. [DAC guide and Arduino examples](https://learn.adafruit.com/adafruit-tlv320dac3100-i2s-dac?view=all)
 

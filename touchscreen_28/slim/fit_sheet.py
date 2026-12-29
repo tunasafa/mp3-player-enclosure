@@ -73,7 +73,7 @@ label(ox,bottom-7,"Carrier and rear datum",11,weight="bold")
 label(216,149,"Dry fit",12,weight="bold")
 for y,s in [(139,"Rear-load glass onto continuous rim."),(133,"Align the two locating holes."),(127,"Arrows mark flex insertion."),
            (117,"Dots mark flex pin 1."),(111,"LCD 1 meets J1 pad 18."),(105,"Touch 1 meets J2 pad 6."),
-           (94,"Test real 0.30 mm flexes and latches."),(88,"Check both radii and seated reach."),(77,"Use a 50 × 34 × 10 mm cell dummy."),(71,"Fit the PH plug and its mating half."),(60,"Latch card, check closed wall,"),(54,"then check USB and headphones.")]:
+           (94,"Test real 0.30 mm flexes and latches."),(88,"Check both radii and seated reach."),(77,"Use a 50 × 34 × 10 mm cell dummy."),(71,"Fit the battery plug and three buttons."),(60,"Latch card, check closed wall,"),(54,"then check USB and headphones.")]:
     label(216,y,s,7.5)
 line([(226,33),(276,33)],color=ink)
 for x in (226,276):line([(x,31),(x,35)],color=ink)

@@ -9,7 +9,6 @@ import numpy as np
 import portrait as P
 import carrier as C
 from geometry import route_point
-from pcb_layout import routes
 
 def encode(data):
     return base64.b64encode(data).decode("ascii")
@@ -25,17 +24,18 @@ def copper_meshes():
     def quad(group,points,z):
         a,b,c,d = [(x,y,z) for x,y in points]
         artwork[group].extend([a,b,c,a,c,d])
-    wires,_ = routes(C.HERE/"pcb/carrier.ses")
-    for _,layer,w,a,b in wires:
-        if layer not in ("F.Cu","B.Cu"):
-            continue
-        a,b = np.array(a),np.array(b)
+    for _,layer,w,*ends in C.copper()["tracks"]:
+        a,b = np.array(ends[:2]),np.array(ends[2:])
         vector = b-a
+        if not vector.any():
+            continue
         normal = np.array([-vector[1],vector[0]])*(w/(2*np.linalg.norm(vector)))
         top = layer=="F.Cu"
         quad("top_traces" if top else "back_traces",[a+normal,a-normal,b-normal,b+normal],
              C.TOP+.004 if top else C.PCB_Z-.004)
     for p in C.lands():
+        if p.ref=="U1" and 24<=int(p.number)<=31:
+            continue  # Covered by solder mask.
         if p.shape=="circle":
             angles = np.linspace(0,np.pi*2,25)
             unit = np.column_stack((np.cos(angles),np.sin(angles)))
@@ -66,24 +66,27 @@ PARTS = {
     "DAC_6309": ("Adafruit 6309 DAC","Adafruit assembly STEP · board, jack and components",3),
     "microSD_card": ("Installed microSD card","15 × 11 mm card · seated position from the Adafruit X1 footprint",3),
     "SD_4682": ("Adafruit 4682 microSD","Adafruit assembly STEP · carrier header row aligned to breakout",3),
-    "PH_housing": ("PH2.0 battery plug","Factory manual p. 3 · housing based on JST PHR-2 drawing",3),
+    "PH_housing": ("PH2.0 battery plug","Factory manual p. 3 · JST PHR-2 envelope, fully seated",3),
+    "J4_header": ("J4 · battery socket","JST S2B-PH-SM4-TB · ePH drawing dimensions",3),
+    "buttons": ("Volume and play buttons","Enclosure CAD · three printed caps",4),
     "J1_socket": ("J1 · LCD socket","KiCad Hirose FH12-18S CAD · bottom contact, closed latch",3),
     "J2_socket": ("J2 · touch socket","KiCad Hirose FH12-6S CAD · bottom contact, closed latch",3),
     "J1_ribbon": ("LCD flex · 18 contacts","Drawing length and width · routed fold and insertion require a trial",2),
     "J2_ribbon": ("Touch flex · 6 contacts","Drawing length and width · routed fold and insertion require a trial",2),
-    "passives": ("Carrier resistors and capacitors","KiCad 0805 packages · exact fitted parts pending",3),
+    "passives": ("Factory-fitted parts","KiCad package CAD · positions from the finished board",3),
     "shims": ("microSD support shims","Design dimensions · fit on printed carrier blank",2),
     "leads": ("Proposed wire routes","Modelled centre lines · lengths and bends require a trial",4),
-    "battery_plug_space": ("Mated plug clearance","Reserved volume · mating pigtail dimensions pending",3),
     "touch_controller_reserve": ("Touch IC clearance","Reserved volume · assembled chip height pending",2),
 }
-RESERVES={"battery_plug_space","touch_controller_reserve"}
+RESERVES={"touch_controller_reserve"}
+SMALL={row[0] for row in C.copper()["parts"]}
 
 def group(name):
     if name=="pixels": return "panel"
     if name.startswith("SD_shim"): return "shims"
-    if name.startswith(("cell_lead","pigtail","DAC_lead")): return "leads"
-    if name in {p[0] for p in C.PASSIVES}: return "passives"
+    if name.startswith(("cell_lead","DAC_lead")): return "leads"
+    if name.startswith("button_"): return "buttons"
+    if name in SMALL: return "passives"
     return name
 
 def viewer_data():

@@ -6,6 +6,8 @@ import cadquery as cq
 import carrier as C
 from geometry import box, peg
 
+CAP_BACK,CAP_FACE = C.BUTTON_Y+2.18,92.9  # Plunger tip plus 0.08 mm; 0.4 mm proud of the side.
+
 VENDOR = C.HERE / "vendor"
 SHARED = C.HERE.parents[1] / "revision_04"
 sys.path.insert(0, str(SHARED))
@@ -34,18 +36,36 @@ def installed_card():
     card=plate.translate((left,rear,2.50)).rotate((0,0,0),(0,0,1),180)
     return card.translate((*C.SD,C.TOP+.30))
 
-def passive(ref,x,y):
-    return model(ref[0]+"_0805_2012Metric.step").translate((x,y,C.TOP))
+def small_parts():
+    """Every factory-placed part except the connectors, at its position on the finished board."""
+    for ref,_,package,x,y,angle in C.copper()["parts"]:
+        if (C.HERE/"vendor"/(package+".step")).exists():
+            yield ref,model(package+".step").rotate((0,0,0),(0,0,1),angle).translate((x,y,C.TOP))
+
+# JST ePH drawing, pages 1 and 3: S2B-PH-SM4-TB is 7.9 wide, 5.5 high and 7.6 deep. The seated
+# plug stands 2.0 proud of the mouth and its contacts sit 2.4 below the top.
+JACK_X = C.BATTERY_JACK[0]+4.4
+PIN_Z = C.TOP+3.1
+
+def battery_header():
+    x,y=JACK_X,C.BATTERY_JACK[1]
+    body=box(x-7.6,y-3.95,C.TOP,7.6,7.9,5.5)
+    body=body.cut(box(x-7.7,y-4.05,C.TOP+2.6,1.7,8.1,3))
+    return body.cut(box(x-6,y-2.95,PIN_Z-2.35,6.1,5.9,4.55))
 
 def battery_housing():
-    # PHR-2 drawing, viewed from the side. The two apertures follow its 2 mm pitch.
-    # The factory manual identifies the PH family only. Internal crimps are omitted.
-    profile=[(0,.55),(.60,.55),(.60,0),(6.35,0),(6.35,1.15),(6.85,1.65),
-             (6.85,3.30),(6.35,3.30),(6.35,4.50),(5.25,4.50),(4.85,4.10),(0,4.10)]
-    body=cq.Workplane("XZ").polyline(profile).close().extrude(5.8).translate((35.65,88.05,6.45))
-    for y in (83.15,85.15):
-        body=body.cut(box(35.60,y,7.55,7.0,1.65,1.8))
+    # Battery-side PHR-2 envelope, fully seated.
+    x,y=JACK_X,C.BATTERY_JACK[1]
+    body=box(x-5.9,y-2.9,PIN_Z-2.25,7.9,5.8,4.35)
+    for side in (-1,1):
+        body=body.cut(box(x-4.5,y+side-.8,PIN_Z-.8,7,1.6,1.6))
     return body
+
+def button_cap(x):
+    """Printed cap: a stem through the wall and a flange that keeps it captive."""
+    stem=box(x-2.9,CAP_BACK,6.62,5.8,CAP_FACE-CAP_BACK,1.56)
+    stem=stem.edges("|Y").fillet(.6)
+    return stem.union(box(x-3.8,CAP_BACK,6.50,7.6,.95,2.35))
 
 @lru_cache(maxsize=1)
 def xiao_parts():
